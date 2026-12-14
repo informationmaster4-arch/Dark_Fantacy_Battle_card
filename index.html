@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shadow Spire - หอคอยเงามรณะ (Roguelike Card Battle)</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- โหลดฟอนต์ Prompt และ Cinzel -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top, #1d1832 0%, #08070d 100%);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-fantasy {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* สไตล์การ์ดเกม */
+        .game-card {
+            transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+            background: linear-gradient(155deg, #26213b 0%, #13101c 100%);
+            box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+            touch-action: manipulation;
+        }
+
+        .game-card.playable:hover {
+            transform: translateY(-16px) scale(1.06);
+            box-shadow: 0 18px 30px -5px rgba(139, 92, 246, 0.6), 0 0 16px rgba(139, 92, 246, 0.45);
+            border-color: #c4b5fd;
+            z-index: 30;
+        }
+
+        .game-card.disabled {
+            opacity: 0.48;
+            filter: grayscale(70%);
+            cursor: not-allowed;
+        }
+
+        /* กรอบระดับความหายากของการ์ด */
+        .rarity-common { border-color: #475569; }
+        .rarity-rare { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.22); }
+        .rarity-epic { border-color: #c084fc; box-shadow: 0 0 16px rgba(192, 132, 252, 0.32); }
+        .rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.45); }
+
+        /* แอนิเมชัน */
+        @keyframes shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            20% { transform: translate(-8px, 4px) rotate(-1deg); }
+            40% { transform: translate(8px, -4px) rotate(1deg); }
+            60% { transform: translate(-6px, -2px) rotate(0deg); }
+            80% { transform: translate(6px, 2px) rotate(1deg); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+            30% { opacity: 1; transform: translate(-50%, -26px) scale(1.25); }
+            100% { opacity: 0; transform: translate(-50%, -68px) scale(1); }
+        }
+        .floating-text {
+            animation: floatUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            pointer-events: none;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+        }
+
+        @keyframes enemyLunge {
+            0% { transform: translateY(0) scale(1); }
+            40% { transform: translateY(25px) scale(1.14); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .animate-lunge { animation: enemyLunge 0.45s ease-in-out; }
+
+        @keyframes enemyIdle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-enemy-idle { animation: enemyIdle 2.8s ease-in-out infinite; }
+
+        @keyframes slashFlash {
+            0% { opacity: 0; transform: scale(0.5) rotate(-45deg); }
+            50% { opacity: 1; transform: scale(1.2) rotate(-45deg); }
+            100% { opacity: 0; transform: scale(1.5) rotate(-45deg); }
+        }
+        .slash-effect { animation: slashFlash 0.35s ease-out forwards; }
+
+        @keyframes pulseNode {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); transform: scale(1); }
+            50% { box-shadow: 0 0 0 11px rgba(251, 191, 36, 0); transform: scale(1.08); }
+        }
+        .node-available {
+            animation: pulseNode 1.7s infinite;
+            border-color: #fbbf24 !important;
+            cursor: pointer;
+        }
+
+        @keyframes packReveal {
+            0% { transform: scale(0.4) rotateY(180deg); opacity: 0; }
+            70% { transform: scale(1.08) rotateY(0deg); opacity: 1; }
+            100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+        }
+        .animate-pack-reveal {
+            animation: packReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 9999px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative" id="app-body">
+
+    <!-- กล่องข้อความแจ้งเตือนสถานะ (Toast) -->
+    <div id="toast-message" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-amber-500/60 text-amber-200 px-5 py-2.5 rounded-full text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+        ข้อความแจ้งเตือน
+    </div>
+
+    <!-- กล่องยืนยันการทำงาน (Custom Confirm Modal - ไม่ใช้ window.confirm) -->
+    <div id="custom-confirm-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-2xl text-amber-400 mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-modal-title" class="text-lg font-bold text-white mb-2">ยืนยันการทำรายการ</h3>
+            <p id="confirm-modal-desc" class="text-slate-300 text-xs sm:text-sm mb-5 leading-relaxed">คุณต้องการดำเนินการต่อหรือไม่?</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700 transition">
+                    ยกเลิก
+                </button>
+                <button id="confirm-modal-yes-btn" class="py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-sm shadow-lg transition">
+                    ยืนยัน
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 0. หน้าจอแรก (TITLE SCREEN / MAIN MENU) ==================== -->
+    <section id="screen-titleScreen" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-4 overflow-hidden bg-gradient-to-b from-[#130f26] via-[#0b0914] to-black">
+        <!-- พื้นหลังแคนวาสละอองไฟลอยตัว -->
+        <canvas id="ember-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <!-- ปุ่มเสียงมุมขวาบน -->
+        <button onclick="toggleSound()" class="absolute top-5 right-5 z-20 px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-purple-500/40 text-slate-200 text-xs sm:text-sm flex items-center gap-2 backdrop-blur-md transition">
+            <i id="title-sound-icon" class="fa-solid fa-volume-high text-emerald-400"></i>
+            <span id="title-sound-text">เปิดเสียง</span>
+        </button>
+
+        <!-- โลโก้และปุ่มเริ่มเกม -->
+        <div class="relative z-10 max-w-lg w-full text-center flex flex-col items-center">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-br from-purple-900/80 via-slate-900 to-amber-950/80 border-2 border-amber-400/60 shadow-[0_0_50px_rgba(168,85,247,0.45)] flex items-center justify-center mb-5">
+                <i class="fa-solid fa-dungeon text-4xl sm:text-5xl text-amber-300 drop-shadow-[0_0_15px_rgba(251,191,36,0.7)]"></i>
+            </div>
+
+            <span class="px-3.5 py-1 rounded-full bg-purple-950/90 border border-purple-400/40 text-purple-300 text-xs font-semibold tracking-widest uppercase mb-2">
+                Dark Fantasy Roguelike Deckbuilder
+            </span>
+
+            <h1 class="font-fantasy text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-200 to-rose-300 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)] tracking-wide">
+                SHADOW SPIRE
+            </h1>
+            <h2 class="text-lg sm:text-2xl font-bold text-amber-300/90 mt-1 mb-4">
+                หอคอยเงามรณะ
+            </h2>
+            <p class="text-slate-400 text-xs sm:text-sm max-w-md mb-8 leading-relaxed">
+                สร้างนักรบในแบบของคุณ เลือกเส้นทางพิชิตดันเจี้ยนสุดอันตราย สะสมการ์ดเวทมนตร์และอาวุธในตำนานเพื่อโค่นล้มราชันย์มังกรเงา
+            </p>
+
+            <div class="w-full max-w-xs space-y-3">
+                <button id="btn-continue-game" onclick="continueSavedGame()" class="hidden w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-base shadow-[0_0_25px_rgba(16,185,129,0.4)] border border-emerald-300/50 transition active:scale-95 flex items-center justify-center gap-2.5">
+                    <i class="fa-solid fa-play"></i>
+                    <div class="text-left">
+                        <div class="leading-tight">เล่นต่อ (Continue)</div>
+                        <div id="continue-hero-sub" class="text-[11px] font-normal text-emerald-100">อาร์เธอร์ • อัศวินเกราะหนัก</div>
+                    </div>
+                </button>
+
+                <button onclick="startNewAdventureFromTitle()" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-base shadow-[0_0_25px_rgba(245,158,11,0.4)] transition active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>เริ่มการผจญภัยใหม่</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== แถบเมนูด้านบน (TOP NAVBAR) ==================== -->
+    <header id="main-top-header" class="hidden w-full bg-slate-950/90 border-b border-purple-900/50 px-3 sm:px-6 py-2.5 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <!-- โลโก้เกม & รูปตัวละครปัจจุบัน -->
+            <div class="flex items-center gap-2.5">
+                <button onclick="switchScreen('titleScreen')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center transition" title="กลับหน้าเมนูหลัก">
+                    <i class="fa-solid fa-house text-xs"></i>
+                </button>
+                <button onclick="switchScreen('charSelect')" class="flex items-center gap-2.5 text-left group" title="ปรับแต่งตัวละคร / เปลี่ยนอาชีพ">
+                    <div id="nav-avatar-box" class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-800 to-indigo-950 flex items-center justify-center border border-purple-400/50 shadow-inner overflow-hidden group-hover:scale-105 transition">
+                        <i class="fa-solid fa-dungeon text-amber-300 text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-fantasy text-sm sm:text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-200 to-indigo-300 leading-none">
+                            SHADOW SPIRE
+                        </h1>
+                        <p id="nav-class-name" class="text-xs text-slate-300 mt-0.5 font-medium">สร้างตัวละครของคุณ</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- แถบปุ่มนำทางหลัก (Main Hub Navigation) -->
+            <nav id="main-nav-tabs" class="hidden flex items-center gap-1 sm:gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+                <button onclick="switchScreen('dungeonMap')" id="tab-dungeonMap" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-map-location-dot text-rose-400"></i>
+                    <span>ดันเจี้ยน</span>
+                </button>
+                <button onclick="switchScreen('deckBuilder')" id="tab-deckBuilder" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-layer-group text-indigo-400"></i>
+                    <span>จัดเด็ค</span>
+                </button>
+                <button onclick="switchScreen('cardShop')" id="tab-cardShop" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-store text-amber-400"></i>
+                    <span>ร้านค้า</span>
+                </button>
+                <button onclick="switchScreen('compendium')" id="tab-compendium" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-book-atlas text-emerald-400"></i>
+                    <span>คลังการ์ด</span>
+                </button>
+            </nav>
+
+            <!-- เหรียญทอง & ปุ่มเสียง/ปรับแต่งตัวละคร -->
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-amber-950/60 border border-amber-500/40 px-3 py-1.5 rounded-xl shadow-inner">
+                    <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+                    <span id="player-gold-display" class="font-bold text-amber-200 text-sm">0</span>
+                </div>
+
+                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-center transition" title="เปิด/ปิดเสียง">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-sm text-emerald-400"></i>
+                </button>
+
+                <button onclick="switchScreen('charSelect')" id="change-char-btn" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition flex items-center gap-1" title="ปรับแต่งตัวละคร / เปลี่ยนอาชีพ">
+                    <i class="fa-solid fa-user-pen text-amber-300"></i>
+                    <span class="hidden md:inline">ตัวละคร</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 1. หน้าจอสร้างและปรับแต่งตัวละคร + เลือกอาชีพ (CHARACTER CREATOR) ==================== -->
+    <section id="screen-charSelect" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
+        <div class="text-center mb-5">
+            <span class="px-3 py-1 rounded-full bg-purple-950/80 border border-purple-500/40 text-purple-300 text-xs font-medium tracking-wider uppercase">
+                Hero Creation & Class Selection
+            </span>
+            <h2 class="font-fantasy text-2xl sm:text-3xl font-bold text-white mt-1.5">สร้างนักรบ & เลือกเส้นทางอาชีพ</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">
+                ปรับแต่งเพศ ใบหน้า ทรงผม เครื่องประดับ ตั้งชื่อตัวละคร และเลือกอาชีพที่เหมาะกับสไตล์การเล่นของคุณ
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- ฝั่งซ้าย (5 คอลัมน์): ปรับแต่งรูปลักษณ์ตัวละครและพรีวิว SVG แบบเรียลไทม์ -->
+            <div class="lg:col-span-5 bg-slate-900/90 border border-purple-500/30 rounded-3xl p-5 shadow-2xl">
+                <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 1. ปรับแต่งรูปลักษณ์ตัวละคร
+                </h3>
+
+                <!-- กล่องแสดงภาพตัวละคร SVG Live Preview -->
+                <div class="flex flex-col items-center mb-4">
+                    <div id="creator-portrait-preview" class="w-40 h-40 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-b from-indigo-950 via-slate-900 to-purple-950 border-2 border-amber-400/60 shadow-[0_0_30px_rgba(168,85,247,0.3)] overflow-hidden relative flex items-center justify-center"></div>
+                    <div class="mt-2 flex items-center gap-2">
+                        <span id="preview-badge-gender" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs border border-slate-700">เพศ: ชาย</span>
+                        <span id="preview-badge-class" class="px-2.5 py-0.5 rounded-full bg-purple-950 text-purple-300 text-xs border border-purple-500/40">อัศวินเกราะหนัก</span>
+                    </div>
+                </div>
+
+                <!-- ตั้งชื่อตัวละคร -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-400 mb-1">ชื่อตัวละครของคุณ</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="hero-name-input" maxlength="18" placeholder="ใส่ชื่อนักรบ..." oninput="updateHeroAppearance('name', this.value)"
+                            class="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                        <button onclick="generateRandomHeroName()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-medium transition" title="สุ่มชื่อแฟนตาซี">
+                            <i class="fa-solid fa-dice"></i> สุ่มชื่อ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- เลือกเพศ (ชาย / หญิง) -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-400 mb-1">เพศ (Gender)</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="updateHeroAppearance('gender', 'male')" id="btn-gender-male" class="py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-mars text-sky-400"></i> ชาย (Male)
+                        </button>
+                        <button onclick="updateHeroAppearance('gender', 'female')" id="btn-gender-female" class="py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-venus text-pink-400"></i> หญิง (Female)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ปรับแต่งทรงผม (5 ทรง) -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-400 mb-1">ทรงผม (Hair Style)</label>
+                    <div class="grid grid-cols-5 gap-1" id="hair-style-buttons"></div>
+                </div>
+
+                <!-- ปรับแต่งเครื่องประดับใบหน้า (4 แบบ) -->
+                <div class="mb-3">
+                    <label class="block text-xs text-slate-400 mb-1">เอกลักษณ์ใบหน้า (Face Accessory)</label>
+                    <div class="grid grid-cols-4 gap-1.5" id="accessory-buttons"></div>
+                </div>
+
+                <!-- ปรับแต่งสีผิว สีผม สีดวงตา -->
+                <div class="grid grid-cols-3 gap-2 bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+                    <div>
+                        <span class="block text-[11px] text-slate-400 mb-1.5 text-center">สีผิว</span>
+                        <div id="skin-color-swatches" class="flex flex-wrap justify-center gap-1.5"></div>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-400 mb-1.5 text-center">สีผม</span>
+                        <div id="hair-color-swatches" class="flex flex-wrap justify-center gap-1.5"></div>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] text-slate-400 mb-1.5 text-center">สีดวงตา</span>
+                        <div id="eye-color-swatches" class="flex flex-wrap justify-center gap-1.5"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ฝั่งขวา (7 คอลัมน์): เลือกอาชีพตัวละคร (Class Selection) -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
+                    <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i> 2. เลือกสายอาชีพ (Select Class)
+                    </h3>
+                    <div id="class-cards-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+                </div>
+
+                <!-- ปุ่มยืนยันการสร้างตัวละครและเริ่มผจญภัย -->
+                <div class="bg-gradient-to-r from-purple-950/80 via-slate-900 to-indigo-950/80 border border-amber-500/40 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                    <div class="text-center sm:text-left">
+                        <div class="text-xs text-amber-300 font-semibold">พร้อมออกเดินทางแล้วหรือยัง?</div>
+                        <div id="selected-summary-text" class="text-sm text-slate-200 mt-0.5">
+                            นักรบ: <strong class="text-white">อาร์เธอร์</strong> | อาชีพ: <strong class="text-sky-300">อัศวินเกราะหนัก</strong>
+                        </div>
+                    </div>
+                    <button onclick="confirmHeroAndStart()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                        <span>ออกเดินทางสู่หอคอย</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <div class="text-right">
+                    <button onclick="askResetAllSave()" class="text-xs text-slate-500 hover:text-rose-400 underline transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>รีเซ็ตข้อมูลเซฟทั้งหมด
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2. หน้าจอเลือกดันเจี้ยน (DUNGEON SELECTION) ==================== -->
+    <section id="screen-dungeonMap" class="hidden flex-1 w-full max-w-5xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 bg-slate-900/80 border border-slate-800 p-4 rounded-2xl">
+            <div>
+                <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-200 flex items-center gap-2">
+                    <i class="fa-solid fa-dungeon text-rose-500"></i> เลือกดันเจี้ยนออกสำรวจ
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">แต่ละดันเจี้ยนมีแผนที่ 5 ชั้นให้คุณเลือกเส้นทางเอง ทั้งจุดต่อสู้ กองไฟพักผ่อน และเหตุการณ์ลึกลับ!</p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800 text-xs sm:text-sm">
+                <span class="text-slate-400">เด็คปัจจุบัน:</span>
+                <span id="map-deck-count" class="font-bold text-indigo-400">10 ใบ</span>
+                <button onclick="switchScreen('deckBuilder')" class="ml-2 text-amber-400 hover:underline font-medium">แก้ไขเด็ค</button>
+            </div>
+        </div>
+
+        <div id="dungeon-stages-container" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== 2.5 หน้าจอแผนที่สำรวจภายในดันเจี้ยน (BRANCHING DUNGEON NODE MAP) ==================== -->
+    <section id="screen-dungeonRunMap" class="hidden flex-1 w-full max-w-4xl mx-auto p-3 sm:p-6 flex flex-col justify-between">
+        <div class="bg-slate-900/95 border border-purple-500/30 rounded-2xl p-3.5 sm:px-5 flex flex-wrap justify-between items-center gap-3 shadow-xl mb-3">
+            <div class="flex items-center gap-3">
+                <div id="run-player-avatar" class="w-12 h-12 rounded-xl bg-slate-950 border border-amber-400/50 overflow-hidden flex-shrink-0"></div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="run-dungeon-title" class="font-bold text-amber-300 text-sm sm:text-base">ป่าต้องสาป</span>
+                        <span id="run-floor-badge" class="px-2 py-0.5 rounded bg-purple-950 border border-purple-500/40 text-purple-200 text-xs">ชั้นที่ 1 / 5</span>
+                        <span id="run-buff-badge" class="hidden px-2 py-0.5 rounded bg-amber-950 border border-amber-500/40 text-amber-300 text-xs font-bold">+0 โจมตี</span>
+                    </div>
+                    <div class="flex items-center gap-3 mt-1 text-xs">
+                        <span class="text-emerald-400 font-bold"><i class="fa-solid fa-heart mr-1"></i>HP: <span id="run-player-hp">100</span>/<span id="run-player-max-hp">100</span></span>
+                        <span class="text-amber-300 font-bold"><i class="fa-solid fa-coins mr-1"></i>Gold รอบนี้: +<span id="run-gold-earned">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="askAbandonDungeon()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 border border-slate-700 text-xs transition">
+                <i class="fa-solid fa-door-open mr-1"></i>ถอนตัวกลับแคมป์
+            </button>
+        </div>
+
+        <!-- คำอธิบายสัญลักษณ์บนแผนที่ -->
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-4 bg-slate-950/80 border border-slate-800/80 rounded-xl py-2 px-3 mb-3 text-[11px] sm:text-xs text-slate-300">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-skull text-rose-400"></i> มอนสเตอร์</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-biohazard text-purple-400"></i> อีลิท (การ์ดแรร์)</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-fire text-amber-400"></i> กองไฟพักผ่อน</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-circle-question text-sky-400"></i> เหตุการณ์ลึกลับ</span>
+            <span class="flex items-center gap-1"><i class="fa-solid fa-crown text-yellow-400"></i> บอสประจำชั้น</span>
+        </div>
+
+        <!-- พื้นที่แผนที่แบบแยกสาย -->
+        <div class="relative flex-1 bg-gradient-to-b from-slate-950 via-[#131022] to-slate-950 border-2 border-slate-800 rounded-3xl p-4 sm:p-6 overflow-y-auto min-h-[430px] flex flex-col justify-between shadow-inner">
+            <div class="text-center text-xs text-amber-300/90 font-medium mb-2 animate-pulse">
+                เลือกจุดหมายถัดไปที่สว่างเรืองแสงเพื่อเดินทางต่อ
+            </div>
+
+            <div id="branching-map-canvas" class="relative w-full max-w-2xl mx-auto flex-1 flex flex-col-reverse justify-between py-4 gap-8">
+                <svg id="map-lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== หน้าต่างเหตุการณ์กองไฟพักผ่อน & เหตุการณ์ลึกลับ ==================== -->
+    <div id="node-event-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-3xl max-w-lg w-full p-6 text-center shadow-2xl">
+            <div id="event-modal-icon" class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-3xl text-amber-400 mb-3">
+                <i class="fa-solid fa-fire"></i>
+            </div>
+            <h3 id="event-modal-title" class="font-fantasy text-xl sm:text-2xl font-bold text-white mb-2">กองไฟพักผ่อน</h3>
+            <p id="event-modal-desc" class="text-slate-300 text-xs sm:text-sm mb-5 leading-relaxed"></p>
+            <div id="event-modal-choices" class="space-y-2.5 text-left"></div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. หน้าจอจัดเด็คการ์ด (DECK BUILDER) ==================== -->
+    <section id="screen-deckBuilder" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-5">
+        <div class="bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-4 shadow-lg">
+            <div>
+                <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-indigo-400"></i> จัดเด็คต่อสู้ (<span id="deck-class-label" class="text-amber-300">อาชีพ</span>)
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">คลิกที่การ์ดในเด็คเพื่อนำออก หรือคลิกการ์ดในคลังด้านล่างเพื่อเพิ่มเข้าเด็ค (ต้องมี 8 - 15 ใบ)</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
+                    จำนวนการ์ดในเด็ค: <span id="deck-size-indicator" class="font-bold text-emerald-400">10 / 15</span>
+                </div>
+                <button onclick="resetDeckToDefault()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm border border-slate-700 transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>ค่าเริ่มต้น
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
+            <h3 class="text-sm font-semibold text-indigo-300 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-check-circle"></i> การ์ดในเด็คปัจจุบัน (คลิกเพื่อนำออก)
+            </h3>
+            <div id="current-deck-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 min-h-[160px]"></div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <h3 class="text-sm font-semibold text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-book-bookmark"></i> คลังการ์ดของคุณ (คลิกเพื่อเพิ่มเข้าเด็ค)
+                </h3>
+                <!-- ตัวกรองประเภทการ์ด -->
+                <div class="flex gap-1.5">
+                    <button onclick="setDeckFilter('all')" id="deck-filter-all" class="deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">ทั้งหมด</button>
+                    <button onclick="setDeckFilter('attack')" id="deck-filter-attack" class="deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">โจมตี</button>
+                    <button onclick="setDeckFilter('skill')" id="deck-filter-skill" class="deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">ทักษะ/ป้องกัน</button>
+                    <button onclick="setDeckFilter('power')" id="deck-filter-power" class="deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300">พลังเสริม</button>
+                </div>
+            </div>
+            <div id="collection-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3"></div>
+        </div>
+    </section>
+
+    <!-- ==================== 4. หน้าจอร้านค้าการ์ดพิเศษ (CARD SHOP) ==================== -->
+    <section id="screen-cardShop" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-5">
+        <div class="bg-gradient-to-r from-amber-950/60 via-slate-900 to-purple-950/60 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-store"></i> ร้านค้าการ์ดต้องมนตร์
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                    ใช้เหรียญทองที่ได้จากดันเจี้ยนเพื่อซื้อการ์ดระดับ Rare, Epic และ Legendary เข้าคลังของคุณ!
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="buyMysteryPack()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-xs sm:text-sm shadow-lg border border-purple-400/50 transition active:scale-95 flex items-center gap-2">
+                    <i class="fa-solid fa-box-open"></i>
+                    <span>เปิดซองสุ่มการ์ดพิเศษ (100 <i class="fa-solid fa-coins text-amber-300"></i>)</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <button onclick="filterShop('all')" id="shop-filter-all" class="shop-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white">ทั้งหมด</button>
+            <button onclick="filterShop('class')" id="shop-filter-class" class="shop-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">เฉพาะอาชีพปัจจุบัน</button>
+            <button onclick="filterShop('neutral')" id="shop-filter-neutral" class="shop-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">การ์ดกลาง (ใช้ได้ทุกอาชีพ)</button>
+        </div>
+
+        <div id="shop-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- หน้าต่างแสดงผลการเปิดซองสุ่มการ์ด (Gacha Reveal Modal) -->
+    <div id="pack-reveal-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-sm w-full text-center flex flex-col items-center">
+            <span class="px-3 py-1 rounded-full bg-purple-900/80 border border-purple-400 text-purple-200 text-xs font-bold mb-4 animate-bounce">
+                ✨ ได้รับการ์ดใหม่เข้าคลัง! ✨
+            </span>
+            <div id="pack-reveal-card-slot" class="w-56 mb-6 animate-pack-reveal"></div>
+            <button onclick="document.getElementById('pack-reveal-modal').classList.add('hidden')" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-sm shadow-xl active:scale-95 transition">
+                ยอดเยี่ยม! เก็บเข้าคลัง
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 4.5 หน้าจอสมุดสะสมการ์ดทั้งหมด (CARD COMPENDIUM) ==================== -->
+    <section id="screen-compendium" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-5">
+        <div class="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-emerald-300 flex items-center gap-2">
+                    <i class="fa-solid fa-book-atlas"></i> สมุดสะสมการ์ดแห่งหอคอย (Card Compendium)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                    รวบรวมการ์ดทั้งหมดในเกมเพื่อปลดล็อกสารานุกรมนักรบให้ครบสมบูรณ์
+                </p>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl text-sm">
+                ปลดล็อกแล้ว: <strong id="compendium-progress-text" class="text-amber-300">0 / 0 ใบ</strong>
+            </div>
+        </div>
+
+        <div id="compendium-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== 5. หน้าจอสนามต่อสู้ (COMBAT ARENA) ==================== -->
+    <section id="screen-combat" class="hidden flex-1 w-full max-w-5xl mx-auto p-2 sm:p-4 flex flex-col justify-between relative">
+        <div class="flex justify-between items-center bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <span id="combat-dungeon-name" class="font-bold text-amber-300">ป่าต้องสาป</span>
+                <span class="text-slate-500">|</span>
+                <span id="combat-node-label" class="text-rose-400 font-bold">การต่อสู้</span>
+                <span class="text-slate-500">|</span>
+                <span class="text-indigo-300 font-semibold">เทิร์นที่ <span id="combat-turn-counter">1</span></span>
+            </div>
+            <button onclick="askFleeCombat()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-700 text-xs transition">
+                <i class="fa-solid fa-flag mr-1"></i>หนีออกจากดันเจี้ยน
+            </button>
+        </div>
+
+        <!-- พื้นที่ศัตรู (Enemy Zone) -->
+        <div class="flex flex-col items-center justify-center my-2 relative">
+            <div class="mb-2.5 px-4 py-1.5 rounded-full bg-slate-900/95 border border-slate-700 shadow-lg flex items-center gap-2 text-xs sm:text-sm animate-bounce">
+                <span id="enemy-intent-icon" class="text-rose-400"><i class="fa-solid fa-sword"></i></span>
+                <span id="enemy-intent-text" class="font-semibold text-slate-200">เตรียมโจมตี</span>
+            </div>
+
+            <div id="enemy-sprite-container" class="relative flex flex-col items-center">
+                <div id="slash-vfx" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+                    <div class="w-32 h-2 bg-gradient-to-r from-transparent via-white to-amber-300 rounded-full shadow-[0_0_15px_#fff] slash-effect"></div>
+                </div>
+
+                <!-- กรอบภาพมอนสเตอร์ SVG เฉพาะตัว -->
+                <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-b from-purple-900/40 to-rose-950/60 border-2 border-purple-500/30 flex items-center justify-center shadow-[0_0_35px_rgba(225,29,72,0.28)] relative animate-enemy-idle">
+                    <div id="enemy-svg-box" class="w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center"></div>
+                    
+                    <div id="enemy-block-badge" class="hidden absolute -bottom-2 -right-2 bg-sky-600 border-2 border-sky-200 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shadow-lg">
+                        <i class="fa-solid fa-shield text-[10px] mr-0.5"></i><span id="enemy-block-val">0</span>
+                    </div>
+
+                    <div id="enemy-poison-badge" class="hidden absolute -bottom-2 -left-2 bg-emerald-600 border-2 border-emerald-200 text-white px-2 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow-lg gap-1">
+                        <i class="fa-solid fa-skull-crossbones text-[10px]"></i><span id="enemy-poison-val">0</span>
+                    </div>
+                </div>
+
+                <div class="mt-2.5 w-56 sm:w-64 text-center">
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-semibold mb-1 px-1">
+                        <span id="enemy-name" class="text-rose-300 truncate">ชื่อศัตรู</span>
+                        <span class="text-slate-300"><span id="enemy-hp">40</span>/<span id="enemy-max-hp">40</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-700 p-0.5">
+                        <div id="enemy-hp-bar" class="h-full bg-gradient-to-r from-rose-700 to-red-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full max-w-md mx-auto text-center my-1">
+            <p id="battle-log" class="text-xs sm:text-sm text-purple-300/90 italic bg-purple-950/40 py-1 px-3 rounded-full border border-purple-800/40 truncate">
+                เลือกการ์ดด้านล่างเพื่อต่อสู้!
+            </p>
+        </div>
+
+        <!-- แถบสถานะผู้เล่นในฉากต่อสู้ -->
+        <div id="player-stats-box" class="w-full max-w-3xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5 shadow-xl relative">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+                <div class="relative">
+                    <div id="combat-player-avatar" class="w-12 h-12 rounded-xl bg-indigo-950 border border-amber-400/50 overflow-hidden flex items-center justify-center"></div>
+                    <div id="player-block-badge" class="hidden absolute -top-2 -right-2 bg-sky-500 border-2 border-white text-slate-950 px-2 py-0.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span id="player-block-val">0</span>
+                    </div>
+                </div>
+
+                <div class="flex-1">
+                    <div class="flex justify-between text-xs sm:text-sm font-semibold mb-1">
+                        <span class="text-emerald-300 flex items-center gap-1.5 flex-wrap">
+                            <span id="combat-player-name">อัศวิน</span>
+                            <span id="player-buff-badge" class="hidden text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 rounded">
+                                +<span id="player-strength-val">0</span> โจมตี
+                            </span>
+                            <span id="player-evasion-badge" class="hidden text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-1.5 rounded">
+                                หลบหลีก <span id="player-evasion-val">0</span>
+                            </span>
+                        </span>
+                        <span class="text-slate-200"><span id="player-hp">100</span>/<span id="player-max-hp">100</span></span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-700 p-0.5">
+                        <div id="player-hp-bar" class="h-full bg-gradient-to-r from-emerald-600 to-teal-400 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto">
+                <div class="flex items-center gap-2 bg-indigo-950/90 border border-indigo-500/40 px-3 py-1.5 rounded-xl">
+                    <i class="fa-solid fa-bolt text-amber-400 text-base animate-pulse"></i>
+                    <div>
+                        <div class="text-[9px] text-indigo-300 uppercase leading-none">มานา</div>
+                        <div class="text-sm sm:text-base font-bold text-white leading-tight">
+                            <span id="player-energy">3</span><span class="text-indigo-400 text-xs">/<span id="player-max-energy">3</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="end-turn-btn" onclick="endPlayerTurn()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg border border-amber-400/50 transition cursor-pointer flex items-center gap-1.5">
+                    <span>จบเทิร์น</span>
+                    <i class="fa-solid fa-hourglass-end"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="w-full flex flex-col gap-1.5 mt-2">
+            <div class="flex justify-between items-center px-2 text-xs text-slate-400">
+                <div class="flex items-center gap-1.5 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800">
+                    <i class="fa-solid fa-layer-group text-indigo-400"></i>
+                    <span>กองจั่ว: <strong id="draw-pile-count" class="text-white">0</strong></span>
+                </div>
+                <span class="text-[11px] text-slate-500 hidden sm:inline">แตะหรือคลิกการ์ดเพื่อใช้งาน</span>
+                <div class="flex items-center gap-1.5 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800">
+                    <i class="fa-solid fa-box-archive text-slate-400"></i>
+                    <span>กองทิ้ง: <strong id="discard-pile-count" class="text-white">0</strong></span>
+                </div>
+            </div>
+
+            <div id="hand-container" class="w-full min-h-[195px] sm:min-h-[215px] flex items-center justify-start sm:justify-center gap-2 sm:gap-3 overflow-x-auto px-3 py-2"></div>
+        </div>
+    </section>
+
+    <!-- ==================== หน้าต่างสรุปผลการต่อสู้ (VICTORY / DEFEAT MODAL) ==================== -->
+    <div id="battle-result-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-purple-500/50 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div id="result-icon" class="w-20 h-20 mx-auto rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-4xl text-amber-400 mb-4">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h2 id="result-title" class="font-fantasy text-2xl sm:text-3xl font-bold text-white mb-2">ชัยชนะ!</h2>
+            <p id="result-desc" class="text-slate-300 text-sm mb-4 leading-relaxed">
+                คุณพิชิตดันเจี้ยนสำเร็จ!
+            </p>
+            <div id="result-reward-box" class="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3 mb-6 flex flex-col items-center justify-center gap-1 text-amber-300 font-bold text-base">
+                <div><i class="fa-solid fa-coins mr-1"></i>ได้รับรางวัล +<span id="result-gold-amount">0</span> Gold</div>
+                <div id="result-bonus-card-text" class="hidden text-xs text-purple-300 font-normal mt-1"></div>
+            </div>
+            <button onclick="closeBattleResult()" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-base shadow-lg transition active:scale-95">
+                ดำเนินการต่อ
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== สคริปต์ระบบเกมทั้งหมด (JAVASCRIPT) ==================== -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. เอฟเฟกต์ละอองไฟหน้าจอแรก (TITLE EMBER PARTICLES CANVAS)
+         * ============================================================================
+         */
+        let emberParticles = [];
+        function initEmberCanvas() {
+            const canvas = document.getElementById('ember-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            emberParticles = Array.from({ length: 48 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2.5 + 0.8,
+                vy: -(Math.random() * 0.8 + 0.3),
+                vx: (Math.random() - 0.5) * 0.5,
+                alpha: Math.random() * 0.8 + 0.2,
+                hue: Math.random() > 0.35 ? 35 : 275 // สีส้มทองและม่วงอาร์เคน
+            }));
+
+            function animateEmbers() {
+                if (currentScreen === 'titleScreen') {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    emberParticles.forEach(p => {
+                        p.y += p.vy;
+                        p.x += p.vx;
+                        if (p.y < -10) {
+                            p.y = canvas.height + 10;
+                            p.x = Math.random() * canvas.width;
+                        }
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `hsla(${p.hue}, 95%, 65%, ${p.alpha})`;
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = `hsla(${p.hue}, 95%, 60%, 0.9)`;
+                        ctx.fill();
+                    });
+                }
+                requestAnimationFrame(animateEmbers);
+            }
+            animateEmbers();
+        }
+
+        /**
+         * ============================================================================
+         * 2. ระบบเสียงสังเคราะห์เบาๆ (WEB AUDIO API)
+         * ============================================================================
+         */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'card') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(330, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'attack') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } else if (type === 'shield') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(410, now);
+                    osc.frequency.exponentialRampToValueAtTime(670, now + 0.15);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'heal') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'gold') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987, now);
+                    osc.frequency.setValueAtTime(1318, now + 0.07);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const titleIcon = document.getElementById('title-sound-icon');
+            const titleText = document.getElementById('title-sound-text');
+            if (icon) icon.className = soundEnabled ? 'fa-solid fa-volume-high text-sm text-emerald-400' : 'fa-solid fa-volume-xmark text-sm text-slate-500';
+            if (titleIcon) titleIcon.className = soundEnabled ? 'fa-solid fa-volume-high text-emerald-400' : 'fa-solid fa-volume-xmark text-slate-500';
+            if (titleText) titleText.textContent = soundEnabled ? 'เปิดเสียง' : 'ปิดเสียง';
+            showToast(soundEnabled ? 'เปิดเสียงเอฟเฟกต์แล้ว' : 'ปิดเสียงเอฟเฟกต์แล้ว');
+        }
+
+        /**
+         * ============================================================================
+         * 3. ตัวเลือกรูปลักษณ์ตัวละคร & ระบบวาด SVG PORTRAIT + SVG MONSTERS
+         * ============================================================================
+         */
+        const APPEARANCE_OPTIONS = {
+            skinColors: ['#fde2d2', '#f5cba7', '#e0ac69', '#a5694f', '#5d4037'],
+            hairColors: ['#1e293b', '#78350f', '#fbbf24', '#dc2626', '#9333ea', '#e2e8f0'],
+            eyeColors: ['#38bdf8', '#10b981', '#f59e0b', '#f43f5e', '#c084fc'],
+            hairStyles: [
+                { id: 'short', label: 'สั้น' },
+                { id: 'spiky', label: 'ตั้งแหลม' },
+                { id: 'long', label: 'ยาวสลวย' },
+                { id: 'ponytail', label: 'หางม้า' },
+                { id: 'bob', label: 'ผมบ๊อบ' }
+            ],
+            accessories: [
+                { id: 'none', label: 'ไม่มี' },
+                { id: 'scar', label: 'แผลเป็น' },
+                { id: 'glasses', label: 'แว่นเวท' },
+                { id: 'eyepatch', label: 'ผ้าคาดตา' }
+            ],
+            randomNames: {
+                male: ['อาร์เธอร์', 'เซฟิรอส', 'ไคเลน', 'ลูเซียน', 'แดเนียล', 'กาเรน', 'ดราโก้', 'เรเวน'],
+                female: ['เซเลน่า', 'ไลร่า', 'อาเรีย', 'เอลิน่า', 'เฟรย่า', 'โซเฟีย', 'ลูน่า', 'ซิลวี่']
+            }
+        };
+
+        function generateHeroSVG(appearance, classId) {
+            const { gender, skinColor, hairColor, eyeColor, hairStyle, accessory } = appearance;
+            const cls = classId || 'knight';
+            const acc = accessory || 'none';
+
+            let armorMain = '#334155', armorTrim = '#38bdf8', weaponSvg = '';
+            if (cls === 'knight') {
+                armorMain = '#475569';
+                armorTrim = '#38bdf8';
+                weaponSvg = `
+                    <rect x="78" y="25" width="5" height="45" rx="2" fill="#cbd5e1" stroke="#0f172a" stroke-width="1"/>
+                    <rect x="73" y="55" width="15" height="4" rx="1" fill="#f59e0b"/>
+                    <path d="M12 62 Q12 88 24 95 Q36 88 36 62 L24 58 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                `;
+            } else if (cls === 'mage') {
+                armorMain = '#4c1d95';
+                armorTrim = '#c084fc';
+                weaponSvg = `
+                    <line x1="82" y1="22" x2="76" y2="95" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="82" cy="22" r="7" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.5"/>
+                    <circle cx="82" cy="22" r="3" fill="#ffffff"/>
+                `;
+            } else if (cls === 'ranger') {
+                armorMain = '#065f46';
+                armorTrim = '#34d399';
+                weaponSvg = `
+                    <path d="M80 20 Q96 55 80 90" fill="none" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+                    <line x1="80" y1="20" x2="80" y2="90" stroke="#e2e8f0" stroke-width="1"/>
+                `;
+            }
+
+            let backHair = '';
+            if (hairStyle === 'long') {
+                backHair = `<path d="M26 42 Q22 75 30 88 L70 88 Q78 75 74 42 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'ponytail') {
+                backHair = `<path d="M68 35 Q88 45 84 72 Q74 68 68 50 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'bob') {
+                backHair = `<path d="M25 42 Q23 64 31 66 L69 66 Q77 64 75 42 Z" fill="${hairColor}" />`;
+            }
+
+            let frontHair = '';
+            if (hairStyle === 'short') {
+                frontHair = `<path d="M28 42 C28 20, 72 20, 72 42 C66 32, 55 34, 50 38 C45 34, 34 32, 28 42 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'spiky') {
+                frontHair = `<path d="M27 44 L24 26 L36 31 L44 17 L52 29 L62 18 L68 31 L76 26 L73 44 C64 33, 36 33, 27 44 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'long') {
+                frontHair = `<path d="M27 46 C27 18, 73 18, 73 46 L73 68 Q68 55 67 42 Q50 33 33 42 Q32 55 27 68 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'ponytail') {
+                frontHair = `<path d="M28 43 C28 20, 72 20, 72 43 Q50 32 28 43 Z" fill="${hairColor}" />`;
+            } else if (hairStyle === 'bob') {
+                frontHair = `<path d="M26 45 C26 19, 74 19, 74 45 L74 61 Q67 52 66 40 Q50 34 34 40 Q33 52 26 61 Z" fill="${hairColor}" />`;
+            }
+
+            const lashes = gender === 'female'
+                ? `<path d="M36 47 L33 45 M64 47 L67 45" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>`
+                : `<path d="M35 43 L44 45 M65 43 L56 45" stroke="${hairColor}" stroke-width="2.2" stroke-linecap="round"/>`;
+
+            const blush = gender === 'female'
+                ? `<ellipse cx="36" cy="54" rx="3.5" ry="2" fill="#f43f5e" opacity="0.35"/><ellipse cx="64" cy="54" rx="3.5" ry="2" fill="#f43f5e" opacity="0.35"/>`
+                : '';
+
+            let accessorySvg = '';
+            if (acc === 'scar') {
+                accessorySvg = `<path d="M56 43 L64 55 M58 47 L62 45 M60 51 L64 49" stroke="#be123c" stroke-width="1.6" stroke-linecap="round"/>`;
+            } else if (acc === 'glasses') {
+                accessorySvg = `
+                    <circle cx="41" cy="49" r="6.5" fill="rgba(56,189,248,0.2)" stroke="#fbbf24" stroke-width="1.5"/>
+                    <circle cx="59" cy="49" r="6.5" fill="rgba(56,189,248,0.2)" stroke="#fbbf24" stroke-width="1.5"/>
+                    <line x1="47.5" y1="49" x2="52.5" y2="49" stroke="#fbbf24" stroke-width="1.5"/>
+                `;
+            } else if (acc === 'eyepatch') {
+                accessorySvg = `
+                    <line x1="30" y1="41" x2="70" y2="53" stroke="#0f172a" stroke-width="2"/>
+                    <circle cx="59" cy="49" r="6" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+                `;
+            }
+
+            const shoulderWidth = gender === 'male' ? 'M18 98 Q22 72 50 72 Q78 72 82 98 Z' : 'M23 98 Q27 74 50 74 Q73 74 77 98 Z';
+
+            return `
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <circle cx="50" cy="48" r="38" fill="${armorTrim}" opacity="0.12"/>
+                    ${backHair}
+                    <path d="${shoulderWidth}" fill="${armorMain}" stroke="${armorTrim}" stroke-width="2"/>
+                    <path d="M40 73 L50 86 L60 73" fill="none" stroke="${armorTrim}" stroke-width="2"/>
+                    <rect x="44" y="62" width="12" height="14" rx="4" fill="${skinColor}" />
+                    <rect x="30" y="26" width="40" height="42" rx="19" fill="${skinColor}" />
+                    ${blush}
+                    <circle cx="41" cy="49" r="3.5" fill="${eyeColor}" />
+                    <circle cx="59" cy="49" r="3.5" fill="${eyeColor}" />
+                    <circle cx="42" cy="48" r="1.2" fill="#ffffff" />
+                    <circle cx="60" cy="48" r="1.2" fill="#ffffff" />
+                    ${lashes}
+                    ${accessorySvg}
+                    <path d="M46 59 Q50 62 54 59" fill="none" stroke="#9f1239" stroke-width="1.8" stroke-linecap="round"/>
+                    ${frontHair}
+                    ${weaponSvg}
+                </svg>
+            `;
+        }
+
+        // ภาพประกอบมอนสเตอร์ SVG เฉพาะตัวในฉากต่อสู้
+        function getMonsterSVG(spriteKey) {
+            const svgs = {
+                slime: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M20 75 Q18 35 50 30 Q82 35 80 75 Q80 86 50 86 Q20 86 20 75 Z" fill="#10b981" stroke="#6ee7b7" stroke-width="2.5"/><ellipse cx="38" cy="46" rx="7" ry="4" fill="#a7f3d0" opacity="0.6" transform="rotate(-25 38 46)"/><circle cx="38" cy="58" r="4.5" fill="#064e3b"/><circle cx="62" cy="58" r="4.5" fill="#064e3b"/><path d="M42 68 Q50 75 58 68" fill="none" stroke="#064e3b" stroke-width="3" stroke-linecap="round"/></svg>`,
+                wolf: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="24,42 32,16 44,34" fill="#475569" stroke="#94a3b8" stroke-width="2"/><polygon points="76,42 68,16 56,34" fill="#475569" stroke="#94a3b8" stroke-width="2"/><path d="M24 42 Q50 28 76 42 L70 76 L50 86 L30 76 Z" fill="#334155" stroke="#cbd5e1" stroke-width="2"/><polygon points="35,52 45,56 37,60" fill="#f43f5e"/><polygon points="65,52 55,56 63,60" fill="#f43f5e"/><path d="M38 72 L44 67 L50 72 L56 67 L62 72" fill="none" stroke="#f8fafc" stroke-width="2.5"/></svg>`,
+                treant: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M32 88 L36 45 L20 26 L34 32 L42 16 L50 30 L58 16 L66 32 L80 26 L64 45 L68 88 Z" fill="#78350f" stroke="#84cc16" stroke-width="2.5"/><circle cx="42" cy="52" r="4" fill="#bef264"/><circle cx="58" cy="52" r="4" fill="#bef264"/><path d="M40 68 Q50 60 60 68" fill="none" stroke="#451a03" stroke-width="3.5"/></svg>`,
+                skeleton: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M28 24 L40 14 L50 22 L60 14 L72 24 L68 32 L32 32 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/><rect x="30" y="32" width="40" height="36" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="38" y="64" width="24" height="16" rx="4" fill="#cbd5e1"/><circle cx="41" cy="48" r="5.5" fill="#0f172a"/><circle cx="59" cy="48" r="5.5" fill="#0f172a"/><circle cx="41" cy="48" r="2" fill="#f43f5e"/><circle cx="59" cy="48" r="2" fill="#f43f5e"/><line x1="44" y1="68" x2="44" y2="78" stroke="#0f172a" stroke-width="2"/><line x1="50" y1="68" x2="50" y2="78" stroke="#0f172a" stroke-width="2"/><line x1="56" y1="68" x2="56" y2="78" stroke="#0f172a" stroke-width="2"/></svg>`,
+                darkKnight: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M26 42 Q26 16 50 16 Q74 16 74 42 L70 78 L50 88 L30 78 Z" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.5"/><path d="M32 46 L68 46 L64 56 L36 56 Z" fill="#09080f"/><rect x="38" y="49" width="8" height="3" fill="#f43f5e"/><rect x="54" y="49" width="8" height="3" fill="#f43f5e"/><path d="M50 16 L50 44" stroke="#818cf8" stroke-width="2.5"/></svg>`,
+                gargoyle: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M12 36 Q28 24 38 46 L20 62 Z" fill="#475569" stroke="#94a3b8" stroke-width="2"/><path d="M88 36 Q72 24 62 46 L80 62 Z" fill="#475569" stroke="#94a3b8" stroke-width="2"/><rect x="34" y="32" width="32" height="44" rx="10" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/><circle cx="43" cy="48" r="3.5" fill="#fbbf24"/><circle cx="57" cy="48" r="3.5" fill="#fbbf24"/></svg>`,
+                lich: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M22 84 Q24 22 50 16 Q76 22 78 84 Z" fill="#3b0764" stroke="#c084fc" stroke-width="2.5"/><circle cx="50" cy="46" r="16" fill="#09080f"/><circle cx="44" cy="45" r="3.5" fill="#38bdf8"/><circle cx="56" cy="45" r="3.5" fill="#38bdf8"/><circle cx="50" cy="70" r="9" fill="#a855f7" opacity="0.8"/></svg>`,
+                dragon: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10 30 Q26 12 38 42 L16 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><path d="M90 30 Q74 12 62 42 L84 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><polygon points="34,30 26,12 42,24" fill="#fbbf24"/><polygon points="66,30 74,12 58,24" fill="#fbbf24"/><path d="M30 32 Q50 20 70 32 L66 74 L50 86 L34 74 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="2.5"/><polygon points="38,48 46,52 39,55" fill="#fef08a"/><polygon points="62,48 54,52 61,55" fill="#fef08a"/><path d="M38 68 L44 62 L50 68 L56 62 L62 68" fill="none" stroke="#ffffff" stroke-width="2.5"/></svg>`
+            };
+            return svgs[spriteKey] || svgs.skeleton;
+        }
+
+        /**
+         * ============================================================================
+         * 4. ฐานข้อมูลอาชีพตัวละคร (CHARACTER CLASSES)
+         * ============================================================================
+         */
+        const CLASSES = {
+            knight: {
+                id: 'knight',
+                name: 'อัศวินเกราะหนัก',
+                engName: 'Heavy Knight',
+                maxHp: 120,
+                maxEnergy: 3,
+                icon: 'fa-shield-halved',
+                badgeColor: 'from-sky-600 to-blue-900',
+                roleDesc: 'แนวหน้าพลังชีวิตสูง เชี่ยวชาญการสร้างเกราะและใช้โล่กระแทกศัตรู',
+                highlights: ['HP 120 หน่วย', 'สร้างเกราะป้องกันหนา', 'โล่กระแทกตามเกราะ'],
+                starterDeck: [
+                    'knight_slash', 'knight_slash', 'knight_slash',
+                    'knight_guard', 'knight_guard', 'knight_guard',
+                    'shield_bash', 'iron_wall', 'heavy_strike', 'battle_cry'
+                ]
+            },
+            mage: {
+                id: 'mage',
+                name: 'จอมเวทอาร์เคน',
+                engName: 'Arcane Mage',
+                maxHp: 85,
+                maxEnergy: 3,
+                icon: 'fa-hat-wizard',
+                badgeColor: 'from-purple-600 to-indigo-950',
+                roleDesc: 'จอมขมังเวท ร่ายเวททำลายล้างสูง จั่วการ์ดและเพิ่มมานาได้ต่อเนื่อง',
+                highlights: ['เวททำลายล้างรุนแรง', 'จั่วการ์ด & เพิ่มมานา', 'เกราะน้ำแข็งป้องกัน'],
+                starterDeck: [
+                    'arcane_bolt', 'arcane_bolt', 'arcane_bolt',
+                    'mana_barrier', 'mana_barrier',
+                    'fireball', 'fireball', 'arcane_intellect', 'mana_surge', 'frost_nova'
+                ]
+            },
+            ranger: {
+                id: 'ranger',
+                name: 'นักธนูเงา',
+                engName: 'Shadow Archer',
+                maxHp: 95,
+                maxEnergy: 3,
+                icon: 'fa-bow-arrow',
+                badgeColor: 'from-emerald-600 to-teal-950',
+                roleDesc: 'นักล่าผู้ว่องไว คอมโบค่าร่าย 0 โจมตีรัวหลายฮิต อาบยาพิษและหลบหลีก',
+                highlights: ['การ์ด 0 มานาคอมโบ', 'ยิงธนูรัวหลายฮิต', 'ติดพิษ & หลบหลีก'],
+                starterDeck: [
+                    'quick_shot', 'quick_shot', 'quick_shot', 'quick_shot',
+                    'ranger_dodge', 'ranger_dodge',
+                    'poison_arrow', 'poison_arrow', 'volley', 'evasion'
+                ]
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 5. ฐานข้อมูลการ์ดทั้งหมด (ALL CARDS DATABASE)
+         * ============================================================================
+         */
+        const CARDS = {
+            // --- อัศวินเกราะหนัก (Knight) ---
+            knight_slash: { id: 'knight_slash', name: 'ฟันดาบเหล็กกล้า', classReq: 'knight', category: 'attack', rarity: 'common', cost: 1, type: 'attack', value: 7, icon: 'fa-sword', color: 'rose', price: 0, desc: 'โจมตีศัตรู {val} ดาเมจ' },
+            knight_guard: { id: 'knight_guard', name: 'ยกโล่ตั้งรับ', classReq: 'knight', category: 'skill', rarity: 'common', cost: 1, type: 'block', value: 7, icon: 'fa-shield', color: 'sky', price: 0, desc: 'ได้รับเกราะป้องกัน {val} หน่วย' },
+            shield_bash: { id: 'shield_bash', name: 'โล่กระแทก', classReq: 'knight', category: 'attack', rarity: 'rare', cost: 1, type: 'shieldBash', value: 0, icon: 'fa-shield-virus', color: 'sky', price: 65, desc: 'สร้างดาเมจเท่ากับจำนวน <span class="text-sky-300 font-bold">เกราะป้องกัน</span> ที่คุณมี' },
+            iron_wall: { id: 'iron_wall', name: 'กำแพงเหล็กไหล', classReq: 'knight', category: 'skill', rarity: 'rare', cost: 2, type: 'block', value: 16, icon: 'fa-fort-awesome', color: 'sky', price: 70, desc: 'ได้รับเกราะป้องกันมหาศาล {val} หน่วย' },
+            heavy_strike: { id: 'heavy_strike', name: 'ดาบผ่าปฐพี', classReq: 'knight', category: 'attack', rarity: 'common', cost: 2, type: 'attack', value: 15, icon: 'fa-gavel', color: 'orange', price: 50, desc: 'ฟาดฟันอย่างรุนแรง {val} ดาเมจ' },
+            battle_cry: { id: 'battle_cry', name: 'เสียงคำรามนักรบ', classReq: 'knight', category: 'power', rarity: 'rare', cost: 1, type: 'buffAndBlock', value: 2, blockVal: 4, icon: 'fa-bullhorn', color: 'amber', price: 75, desc: 'เพิ่มพลังโจมตีถาวร +2 และรับเกราะ 4 หน่วย' },
+            juggernaut_slam: { id: 'juggernaut_slam', name: 'ราชันย์ไร้พ่าย', classReq: 'knight', category: 'attack', rarity: 'legendary', cost: 3, type: 'juggernaut', value: 22, blockVal: 15, icon: 'fa-crown', color: 'amber', price: 160, desc: 'โจมตี {val} ดาเมจ และรับเกราะป้องกัน 15 หน่วย!' },
+
+            // --- จอมเวท (Mage) ---
+            arcane_bolt: { id: 'arcane_bolt', name: 'ศรเวทมนตร์', classReq: 'mage', category: 'attack', rarity: 'common', cost: 1, type: 'attack', value: 8, icon: 'fa-wand-magic-sparkles', color: 'purple', price: 0, desc: 'ยิงพลังเวทสร้างความเสียหาย {val} หน่วย' },
+            mana_barrier: { id: 'mana_barrier', name: 'ม่านพลังเวท', classReq: 'mage', category: 'skill', rarity: 'common', cost: 1, type: 'block', value: 6, icon: 'fa-circle-dot', color: 'sky', price: 0, desc: 'สร้างบาเรียป้องกัน {val} หน่วย' },
+            fireball: { id: 'fireball', name: 'ลูกไฟบรรลัยกัลป์', classReq: 'mage', category: 'attack', rarity: 'rare', cost: 2, type: 'attack', value: 18, icon: 'fa-fire', color: 'orange', price: 70, desc: 'ระเบิดเพลิงเผาผลาญ {val} ดาเมจ' },
+            arcane_intellect: { id: 'arcane_intellect', name: 'ปัญญาแห่งอาร์เคน', classReq: 'mage', category: 'skill', rarity: 'rare', cost: 1, type: 'draw', value: 3, icon: 'fa-book-open', color: 'purple', price: 75, desc: 'จั่วการ์ดเพิ่มทันที {val} ใบ' },
+            mana_surge: { id: 'mana_surge', name: 'กระแสมานาคลั่ง', classReq: 'mage', category: 'skill', rarity: 'rare', cost: 0, type: 'energy', value: 2, icon: 'fa-bolt', color: 'amber', price: 85, desc: 'ได้รับมานาเพิ่มทันที +{val} หน่วยในเทิร์นนี้' },
+            frost_nova: { id: 'frost_nova', name: 'โนวาเยือกแข็ง', classReq: 'mage', category: 'attack', rarity: 'epic', cost: 1, type: 'frost', value: 6, blockVal: 8, icon: 'fa-snowflake', color: 'sky', price: 110, desc: 'โจมตี {val} ดาเมจ และสร้างเกราะน้ำแข็ง 8 หน่วย' },
+            meteor_storm: { id: 'meteor_storm', name: 'มหาเวทอุกกาบาต', classReq: 'mage', category: 'attack', rarity: 'legendary', cost: 3, type: 'attack', value: 34, icon: 'fa-meteor', color: 'rose', price: 170, desc: 'เรียกอุกกาบาตถล่มสร้างความเสียหาย {val} หน่วย!' },
+
+            // --- นักธนู (Ranger) ---
+            quick_shot: { id: 'quick_shot', name: 'ยิงเร็ว', classReq: 'ranger', category: 'attack', rarity: 'common', cost: 0, type: 'attack', value: 4, icon: 'fa-location-arrow', color: 'emerald', price: 0, desc: 'ยิงธนูอย่างรวดเร็ว {val} ดาเมจ (ค่าร่าย 0!)' },
+            ranger_dodge: { id: 'ranger_dodge', name: 'ก้าวพริบตา', classReq: 'ranger', category: 'skill', rarity: 'common', cost: 1, type: 'blockAndDraw', value: 5, drawVal: 1, icon: 'fa-wind', color: 'sky', price: 0, desc: 'รับเกราะ {val} หน่วย และจั่วการ์ด 1 ใบ' },
+            poison_arrow: { id: 'poison_arrow', name: 'ศรอาบพิษงู', classReq: 'ranger', category: 'attack', rarity: 'rare', cost: 1, type: 'poison', value: 4, poisonVal: 5, icon: 'fa-skull-crossbones', color: 'emerald', price: 70, desc: 'โจมตี {val} ดาเมจ และติด <span class="text-emerald-300 font-bold">พิษ 5 หน่วย</span>' },
+            volley: { id: 'volley', name: 'ห่าฝนลูกธนู', classReq: 'ranger', category: 'attack', rarity: 'epic', cost: 2, type: 'multiAttack', value: 5, hits: 3, icon: 'fa-arrows-down-to-line', color: 'orange', price: 105, desc: 'ยิงธนูต่อเนื่อง 3 ครั้ง ครั้งละ {val} ดาเมจ' },
+            evasion: { id: 'evasion', name: 'ร่างเงาลวงตา', classReq: 'ranger', category: 'power', rarity: 'epic', cost: 1, type: 'evasion', value: 1, icon: 'fa-ghost', color: 'purple', price: 115, desc: 'ได้รับสถานะ <span class="text-purple-300 font-bold">หลบหลีก 1 ครั้ง</span>' },
+            assassinate: { id: 'assassinate', name: 'สังหารในเงามืด', classReq: 'ranger', category: 'attack', rarity: 'legendary', cost: 2, type: 'multiAttack', value: 8, hits: 3, icon: 'fa-khanda', color: 'rose', price: 165, desc: 'จู่โจมจุดตาย 3 ครั้งรวด ครั้งละ {val} ดาเมจ!' },
+
+            // --- การ์ดกลาง (Neutral) ---
+            healing_potion: { id: 'healing_potion', name: 'น้ำยาฟื้นพลังชั้นดี', classReq: 'neutral', category: 'skill', rarity: 'common', cost: 1, type: 'heal', value: 14, icon: 'fa-flask', color: 'emerald', price: 55, desc: 'ฟื้นฟูพลังชีวิต (HP) {val} หน่วย' },
+            vampire_fang: { id: 'vampire_fang', name: 'เขี้ยวแวมไพร์', classReq: 'neutral', category: 'attack', rarity: 'epic', cost: 2, type: 'lifesteal', value: 12, icon: 'fa-droplet', color: 'rose', price: 120, desc: 'โจมตี {val} ดาเมจ และฟื้นฟู HP เท่ากับดาเมจที่ทำได้' },
+            berserker_rage: { id: 'berserker_rage', name: 'จิตวิญญาณนักรบคลั่ง', classReq: 'neutral', category: 'power', rarity: 'epic', cost: 1, type: 'buff', value: 3, icon: 'fa-hand-fist', color: 'amber', price: 110, desc: 'เพิ่มพลังโจมตีถาวร +{val} ตลอดการต่อสู้นี้' },
+            phoenix_blessing: { id: 'phoenix_blessing', name: 'พรแห่งฟีนิกซ์', classReq: 'neutral', category: 'power', rarity: 'legendary', cost: 2, type: 'phoenix', value: 20, drawVal: 2, icon: 'fa-feather-pointed', color: 'amber', price: 180, desc: 'ฟื้นฟู HP 20 หน่วย, รับเกราะ 10 และจั่วการ์ด 2 ใบ!' }
+        };
+
+        /**
+         * ============================================================================
+         * 6. ฐานข้อมูลดันเจี้ยนและศัตรูประจำแต่ละชั้น (DUNGEONS)
+         * ============================================================================
+         */
+        const DUNGEONS = [
+            {
+                id: 'forest',
+                floor: 1,
+                name: 'ชั้นที่ 1: ป่าต้องสาป',
+                difficulty: 'ระดับง่าย (เริ่มต้น)',
+                diffColor: 'text-emerald-400',
+                goldReward: 80,
+                icon: 'fa-trees',
+                bgGradient: 'from-emerald-950/60 to-slate-900',
+                desc: 'ป่าทึบที่เต็มไปด้วยวิญญาณเร่ร่อน มีจุดกองไฟพักผ่อนและศาลเจ้าลึกลับให้เลือกสำรวจ',
+                normalEnemies: [
+                    { name: 'สไลม์พิษแห่งพงไพร', maxHp: 32, gold: 18, sprite: 'slime', moves: [{ type: 'attack', value: 6, text: 'พ่นกรด 6 ดาเมจ', icon: 'fa-droplet', color: 'text-rose-400' }, { type: 'defend', value: 6, text: 'พองตัวป้องกัน 6', icon: 'fa-shield', color: 'text-sky-400' }] },
+                    { name: 'หมาป่าเงาจันทร์', maxHp: 36, gold: 20, sprite: 'wolf', moves: [{ type: 'attack', value: 8, text: 'ขย้ำ 8 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'buff', value: 2, text: 'หอนคำราม (+2 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] }
+                ],
+                eliteEnemy: {
+                    name: 'พฤกษาปีศาจโบราณ (ELITE)', maxHp: 56, gold: 45, sprite: 'treant',
+                    moves: [{ type: 'defend', value: 10, text: 'เปลือกไม้แข็ง 10', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'ฟาดรากไม้ 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'heal', value: 8, text: 'ดูดซับพลัง +8 HP', icon: 'fa-heart', color: 'text-emerald-400' }]
+                },
+                bossEnemy: {
+                    name: 'ราชันย์โครงกระดูก (BOSS)', maxHp: 68, gold: 80, sprite: 'skeleton',
+                    moves: [{ type: 'attack', value: 10, text: 'ฟันดาบต้องสาป 10 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 10, text: 'เกราะกระดูก 10 หน่วย', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 14, text: 'ท่าไม้ตายผ่าวิญญาณ 14 ดาเมจ!', icon: 'fa-skull-crossbones', color: 'text-rose-500' }]
+                }
+            },
+            {
+                id: 'catacombs',
+                floor: 2,
+                name: 'ชั้นที่ 2: สุสานโบราณ',
+                difficulty: 'ระดับปานกลาง',
+                diffColor: 'text-amber-400',
+                goldReward: 140,
+                icon: 'fa-monument',
+                bgGradient: 'from-indigo-950/60 to-slate-900',
+                desc: 'สุสานใต้ดินสุดซับซ้อน วางแผนเส้นทางให้ดีเพื่อหลบศัตรูอีลิทหรือบุกฝ่าเพื่อชิงการ์ดระดับแรร์!',
+                normalEnemies: [
+                    { name: 'อัศวินเกราะทมิฬ', maxHp: 52, gold: 28, sprite: 'darkKnight', moves: [{ type: 'defend', value: 10, text: 'เสริมเกราะเหล็ก 10', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'พุ่งชน 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] },
+                    { name: 'การ์กอยล์หินศิลา', maxHp: 48, gold: 28, sprite: 'gargoyle', moves: [{ type: 'attack', value: 11, text: 'กรงเล็บหิน 11 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 12, text: 'กลายร่างเป็นหิน 12', icon: 'fa-shield', color: 'text-sky-400' }] }
+                ],
+                eliteEnemy: {
+                    name: 'ผู้คุมวิญญาณมรณะ (ELITE)', maxHp: 78, gold: 65, sprite: 'lich',
+                    moves: [{ type: 'attack', value: 14, text: 'เคียวเกี่ยววิญญาณ 14 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'buff', value: 3, text: 'ดูดกลืนความมืด (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }]
+                },
+                bossEnemy: {
+                    name: 'จอมเวทเนโครแมนเซอร์ (BOSS)', maxHp: 98, gold: 140, sprite: 'lich',
+                    moves: [{ type: 'attack', value: 13, text: 'ยิงศรความมืด 13 ดาเมจ', icon: 'fa-wand-sparkles', color: 'text-purple-400' }, { type: 'heal', value: 14, text: 'ดูดวิญญาณฟื้นฟู 14 HP', icon: 'fa-heart', color: 'text-emerald-400' }, { type: 'attack', value: 19, text: 'ร่ายเวทระเบิด 19 ดาเมจ!', icon: 'fa-meteor', color: 'text-rose-500' }]
+                }
+            },
+            {
+                id: 'dragonLair',
+                floor: 3,
+                name: 'ชั้นที่ 3: รังมังกรบรรพกาล',
+                difficulty: 'ระดับยาก (BOSS)',
+                diffColor: 'text-rose-400',
+                goldReward: 250,
+                icon: 'fa-dragon',
+                bgGradient: 'from-rose-950/60 to-slate-900',
+                desc: 'จุดสูงสุดของหอคอยแห่งเงามืด เผชิญหน้ากับราชันย์มังกรเงา รางวัลมหาศาลรอผู้กล้าอยู่!',
+                normalEnemies: [
+                    { name: 'ลูกมังกรเพลิง', maxHp: 68, gold: 40, sprite: 'dragon', moves: [{ type: 'attack', value: 15, text: 'พ่นลูกไฟ 15 ดาเมจ', icon: 'fa-fire', color: 'text-orange-400' }, { type: 'buff', value: 3, text: 'เร่งเปลวไฟ (+3 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] },
+                    { name: 'องครักษ์มังกรคลั่ง', maxHp: 74, gold: 42, sprite: 'darkKnight', moves: [{ type: 'attack', value: 16, text: 'ฟาดหอกเพลิง 16 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 14, text: 'โล่เกล็ดมังกร 14', icon: 'fa-shield', color: 'text-sky-400' }] }
+                ],
+                eliteEnemy: {
+                    name: 'ไฮดราสามเศียร (ELITE)', maxHp: 105, gold: 95, sprite: 'treant',
+                    moves: [{ type: 'attack', value: 18, text: 'กัดสามหัว 18 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'heal', value: 16, text: 'งอกหัวใหม่ฟื้นฟู 16 HP', icon: 'fa-heart', color: 'text-emerald-400' }]
+                },
+                bossEnemy: {
+                    name: 'ราชันย์มังกรเงา (BOSS)', maxHp: 145, gold: 250, sprite: 'dragon',
+                    moves: [{ type: 'attack', value: 17, text: 'กรงเล็บมังกร 17 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 18, text: 'เกล็ดมังกรป้องกัน 18', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'buff', value: 3, text: 'คำรามกึกก้อง (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }, { type: 'attack', value: 26, text: 'พ่นไฟบรรลัยกัลป์ 26 ดาเมจ!', icon: 'fa-dragon', color: 'text-red-500' }]
+                }
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 7. ระบบบันทึกข้อมูลผู้เล่น (SAVE DATA & LOCALSTORAGE)
+         * ============================================================================
+         */
+        const SAVE_KEY = 'shadow_spire_rpg_save_v3';
+
+        let userData = {
+            heroCreated: false,
+            heroName: 'อาร์เธอร์',
+            appearance: {
+                gender: 'male',
+                skinColor: '#fde2d2',
+                hairColor: '#1e293b',
+                eyeColor: '#38bdf8',
+                hairStyle: 'short',
+                accessory: 'none'
+            },
+            selectedClass: 'knight',
+            gold: 100,
+            collection: {},
+            decks: {
+                knight: [...CLASSES.knight.starterDeck],
+                mage: [...CLASSES.mage.starterDeck],
+                ranger: [...CLASSES.ranger.starterDeck]
+            },
+            clearedDungeons: []
+        };
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    userData = { ...userData, ...parsed };
+                    if (!userData.appearance.accessory) userData.appearance.accessory = 'none';
+                } else {
+                    initializeDefaultCollection();
+                }
+            } catch (e) {
+                initializeDefaultCollection();
+            }
+            ensureStarterCardsInCollection();
+            updateGlobalHeaderUI();
+            updateTitleScreenContinueButton();
+        }
+
+        function initializeDefaultCollection() {
+            userData.collection = {};
+            ensureStarterCardsInCollection();
+        }
+
+        function ensureStarterCardsInCollection() {
+            Object.values(CLASSES).forEach(cls => {
+                const counts = {};
+                cls.starterDeck.forEach(cId => counts[cId] = (counts[cId] || 0) + 1);
+                Object.keys(counts).forEach(cId => {
+                    if (!userData.collection[cId] || userData.collection[cId] < counts[cId]) {
+                        userData.collection[cId] = counts[cId];
+                    }
+                });
+            });
+        }
+
+        function saveGameData() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(userData));
+            } catch (e) {}
+            updateGlobalHeaderUI();
+            updateTitleScreenContinueButton();
+        }
+
+        function updateTitleScreenContinueButton() {
+            const btn = document.getElementById('btn-continue-game');
+            const sub = document.getElementById('continue-hero-sub');
+            if (!btn || !sub) return;
+            if (userData.heroCreated && CLASSES[userData.selectedClass]) {
+                btn.classList.remove('hidden');
+                sub.textContent = `${userData.heroName} • ${CLASSES[userData.selectedClass].name} (${userData.gold} Gold)`;
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function continueSavedGame() {
+            playSound('card');
+            switchScreen('dungeonMap');
+        }
+
+        function startNewAdventureFromTitle() {
+            playSound('card');
+            switchScreen('charSelect');
+        }
+
+        // ระบบกล่องยืนยันแบบกำหนดเอง
+        function openConfirmModal(title, desc, onYes) {
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-desc').textContent = desc;
+            const yesBtn = document.getElementById('confirm-modal-yes-btn');
+            yesBtn.onclick = () => {
+                closeConfirmModal();
+                onYes();
+            };
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('custom-confirm-modal').classList.add('hidden');
+        }
+
+        function askResetAllSave() {
+            openConfirmModal(
+                'รีเซ็ตข้อมูลเซฟทั้งหมด?',
+                'ข้อมูลตัวละคร การ์ดที่สะสม และเหรียญทองทั้งหมดจะถูกลบและกลับสู่ค่าเริ่มต้น',
+                () => {
+                    localStorage.removeItem(SAVE_KEY);
+                    userData = {
+                        heroCreated: false,
+                        heroName: 'อาร์เธอร์',
+                        appearance: { gender: 'male', skinColor: '#fde2d2', hairColor: '#1e293b', eyeColor: '#38bdf8', hairStyle: 'short', accessory: 'none' },
+                        selectedClass: 'knight',
+                        gold: 100,
+                        collection: {},
+                        decks: {
+                            knight: [...CLASSES.knight.starterDeck],
+                            mage: [...CLASSES.mage.starterDeck],
+                            ranger: [...CLASSES.ranger.starterDeck]
+                        },
+                        clearedDungeons: []
+                    };
+                    initializeDefaultCollection();
+                    saveGameData();
+                    switchScreen('charSelect');
+                    showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อยแล้ว!');
+                }
+            );
+        }
+
+        /**
+         * ============================================================================
+         * 8. ระบบสลับหน้าจอหลัก (SCREEN NAVIGATION)
+         * ============================================================================
+         */
+        let currentScreen = 'titleScreen';
+
+        function switchScreen(screenName) {
+            if ((currentScreen === 'combat' || currentScreen === 'dungeonRunMap') && screenName !== 'dungeonMap' && screenName !== 'dungeonRunMap' && screenName !== 'combat' && screenName !== 'charSelect' && screenName !== 'titleScreen') {
+                showToast('กรุณาจบการสำรวจดันเจี้ยนก่อนเปลี่ยนเมนู!');
+                return;
+            }
+
+            currentScreen = screenName;
+            const screens = ['titleScreen', 'charSelect', 'dungeonMap', 'dungeonRunMap', 'deckBuilder', 'cardShop', 'compendium', 'combat'];
+            screens.forEach(s => {
+                const el = document.getElementById(`screen-${s}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById(`screen-${screenName}`);
+            if (target) target.classList.remove('hidden');
+
+            const topHeader = document.getElementById('main-top-header');
+            const navTabs = document.getElementById('main-nav-tabs');
+            const changeCharBtn = document.getElementById('change-char-btn');
+
+            if (screenName === 'titleScreen') {
+                topHeader.classList.add('hidden');
+            } else {
+                topHeader.classList.remove('hidden');
+            }
+
+            if (screenName === 'charSelect' || screenName === 'combat' || screenName === 'dungeonRunMap') {
+                navTabs.classList.add('hidden');
+            } else {
+                navTabs.classList.remove('hidden');
+            }
+
+            if (userData.heroCreated && screenName !== 'charSelect' && screenName !== 'combat' && screenName !== 'dungeonRunMap') {
+                changeCharBtn.classList.remove('hidden');
+            } else {
+                changeCharBtn.classList.add('hidden');
+            }
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-purple-800/80', 'text-white', 'shadow');
+                btn.classList.add('text-slate-400', 'hover:text-white');
+            });
+            const activeTab = document.getElementById(`tab-${screenName}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-purple-800/80', 'text-white', 'shadow');
+                activeTab.classList.remove('text-slate-400');
+            }
+
+            if (screenName === 'charSelect') renderCharacterCreator();
+            if (screenName === 'dungeonMap') renderDungeonMap();
+            if (screenName === 'deckBuilder') renderDeckBuilder();
+            if (screenName === 'cardShop') renderCardShop();
+            if (screenName === 'compendium') renderCompendium();
+        }
+
+        function updateGlobalHeaderUI() {
+            document.getElementById('player-gold-display').textContent = userData.gold;
+            const avatarBox = document.getElementById('nav-avatar-box');
+            if (userData.heroCreated && CLASSES[userData.selectedClass]) {
+                const cls = CLASSES[userData.selectedClass];
+                document.getElementById('nav-class-name').textContent = `${userData.heroName} • ${cls.name}`;
+                avatarBox.innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
+            } else {
+                document.getElementById('nav-class-name').textContent = 'สร้างตัวละครของคุณ';
+                avatarBox.innerHTML = '<i class="fa-solid fa-dungeon text-amber-300 text-lg"></i>';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 9. หน้าจอที่ 1: ระบบปรับแต่งตัวละคร & เลือกอาชีพ (CHARACTER CREATOR)
+         * ============================================================================
+         */
+        function renderCharacterCreator() {
+            document.getElementById('hero-name-input').value = userData.heroName;
+
+            const isMale = userData.appearance.gender === 'male';
+            document.getElementById('btn-gender-male').className = `py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${isMale ? 'bg-sky-950/90 border-sky-400 text-sky-200 shadow' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600'}`;
+            document.getElementById('btn-gender-female').className = `py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${!isMale ? 'bg-pink-950/90 border-pink-400 text-pink-200 shadow' : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600'}`;
+
+            // ปุ่มทรงผม 5 แบบ
+            const hairContainer = document.getElementById('hair-style-buttons');
+            hairContainer.innerHTML = '';
+            APPEARANCE_OPTIONS.hairStyles.forEach(style => {
+                const active = userData.appearance.hairStyle === style.id;
+                const btn = document.createElement('button');
+                btn.className = `py-1.5 px-1 rounded-xl border text-[11px] font-medium transition ${active ? 'bg-purple-800 border-purple-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'}`;
+                btn.textContent = style.label;
+                btn.onclick = () => updateHeroAppearance('hairStyle', style.id);
+                hairContainer.appendChild(btn);
+            });
+
+            // ปุ่มเครื่องประดับใบหน้า 4 แบบ
+            const accContainer = document.getElementById('accessory-buttons');
+            accContainer.innerHTML = '';
+            APPEARANCE_OPTIONS.accessories.forEach(acc => {
+                const active = (userData.appearance.accessory || 'none') === acc.id;
+                const btn = document.createElement('button');
+                btn.className = `py-1.5 px-1 rounded-xl border text-[11px] font-medium transition ${active ? 'bg-amber-800/80 border-amber-400 text-amber-100' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'}`;
+                btn.textContent = acc.label;
+                btn.onclick = () => updateHeroAppearance('accessory', acc.id);
+                accContainer.appendChild(btn);
+            });
+
+            renderColorSwatches('skin-color-swatches', APPEARANCE_OPTIONS.skinColors, userData.appearance.skinColor, 'skinColor');
+            renderColorSwatches('hair-color-swatches', APPEARANCE_OPTIONS.hairColors, userData.appearance.hairColor, 'hairColor');
+            renderColorSwatches('eye-color-swatches', APPEARANCE_OPTIONS.eyeColors, userData.appearance.eyeColor, 'eyeColor');
+
+            const classContainer = document.getElementById('class-cards-container');
+            classContainer.innerHTML = '';
+            Object.values(CLASSES).forEach(cls => {
+                const isSelected = userData.selectedClass === cls.id;
+                const cardEl = document.createElement('div');
+                cardEl.className = `cursor-pointer bg-slate-950/80 border-2 ${isSelected ? 'border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.25)] -translate-y-1' : 'border-slate-800 hover:border-purple-500/50'} rounded-2xl p-4 flex flex-col justify-between transition-all duration-200`;
+                cardEl.onclick = () => selectClassInCreator(cls.id);
+
+                const highlightsHtml = cls.highlights.map(h => `
+                    <li class="flex items-center gap-1.5 text-[11px] text-slate-300">
+                        <i class="fa-solid fa-check text-amber-400 text-[10px]"></i>
+                        <span>${h}</span>
+                    </li>
+                `).join('');
+
+                cardEl.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cls.badgeColor} border border-white/20 flex items-center justify-center text-xl text-white shadow">
+                                <i class="fa-solid ${cls.icon}"></i>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300 text-[11px] font-bold">
+                                <i class="fa-solid fa-heart mr-1"></i>${cls.maxHp}
+                            </span>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-bold text-white mb-1">${cls.name}</h4>
+                        <p class="text-[11px] text-slate-400 leading-relaxed mb-3">${cls.roleDesc}</p>
+                    </div>
+                    <ul class="space-y-1 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800/80">
+                        ${highlightsHtml}
+                    </ul>
+                `;
+                classContainer.appendChild(cardEl);
+            });
+
+            refreshCreatorPreview();
+        }
+
+        function renderColorSwatches(containerId, colors, selectedVal, propName) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            colors.forEach(hex => {
+                const isSelected = selectedVal === hex;
+                const btn = document.createElement('button');
+                btn.className = `w-5 h-5 rounded-full border-2 transition transform ${isSelected ? 'border-amber-300 scale-125 shadow' : 'border-slate-600 hover:scale-110'}`;
+                btn.style.backgroundColor = hex;
+                btn.onclick = () => updateHeroAppearance(propName, hex);
+                container.appendChild(btn);
+            });
+        }
+
+        function updateHeroAppearance(prop, val) {
+            if (prop === 'name') {
+                userData.heroName = val;
+                refreshCreatorPreview();
+                return;
+            }
+            playSound('card');
+            userData.appearance[prop] = val;
+            renderCharacterCreator();
+        }
+
+        function selectClassInCreator(classId) {
+            playSound('card');
+            userData.selectedClass = classId;
+            renderCharacterCreator();
+        }
+
+        function generateRandomHeroName() {
+            playSound('card');
+            const pool = APPEARANCE_OPTIONS.randomNames[userData.appearance.gender];
+            const rand = pool[Math.floor(Math.random() * pool.length)];
+            userData.heroName = rand;
+            document.getElementById('hero-name-input').value = rand;
+            refreshCreatorPreview();
+        }
+
+        function refreshCreatorPreview() {
+            const cls = CLASSES[userData.selectedClass];
+            const displayName = userData.heroName.trim() || 'นักรบนิรนาม';
+            document.getElementById('creator-portrait-preview').innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
+            document.getElementById('preview-badge-gender').textContent = `เพศ: ${userData.appearance.gender === 'male' ? 'ชาย' : 'หญิง'}`;
+            document.getElementById('preview-badge-class').textContent = cls.name;
+            document.getElementById('selected-summary-text').innerHTML = `นักรบ: <strong class="text-white">${displayName}</strong> | อาชีพ: <strong class="text-amber-300">${cls.name}</strong>`;
+        }
+
+        function confirmHeroAndStart() {
+            if (!userData.heroName.trim()) {
+                userData.heroName = userData.appearance.gender === 'male' ? 'อาร์เธอร์' : 'เซเลน่า';
+            }
+            userData.heroCreated = true;
+            playSound('gold');
+            saveGameData();
+            showToast(`ยินดีต้อนรับ ${userData.heroName} (${CLASSES[userData.selectedClass].name})!`);
+            switchScreen('dungeonMap');
+        }
+
+        /**
+         * ============================================================================
+         * 10. หน้าจอที่ 2: เลือกดันเจี้ยน & แผนที่แยกสาย (BRANCHING DUNGEON MAP)
+         * ============================================================================
+         */
+        function renderDungeonMap() {
+            const container = document.getElementById('dungeon-stages-container');
+            container.innerHTML = '';
+
+            const currentDeck = userData.decks[userData.selectedClass] || [];
+            document.getElementById('map-deck-count').textContent = `${currentDeck.length} ใบ`;
+
+            DUNGEONS.forEach(dungeon => {
+                const isCleared = userData.clearedDungeons.includes(dungeon.id);
+                const cardEl = document.createElement('div');
+                cardEl.className = `bg-gradient-to-b ${dungeon.bgGradient} border border-slate-700/80 hover:border-amber-400/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition-all duration-300 hover:-translate-y-1`;
+
+                cardEl.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-950/90 border border-slate-700 flex items-center justify-center text-2xl text-amber-300 shadow-inner">
+                                <i class="fa-solid ${dungeon.icon}"></i>
+                            </div>
+                            <div class="text-right">
+                                ${isCleared ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold"><i class="fa-solid fa-star mr-1 text-amber-300"></i>พิชิตแล้ว</span>' : ''}
+                                <div class="text-xs font-semibold ${dungeon.diffColor} mt-1">${dungeon.difficulty}</div>
+                            </div>
+                        </div>
+
+                        <h3 class="text-lg font-bold text-white mb-1.5">${dungeon.name}</h3>
+                        <p class="text-xs text-slate-300/80 leading-relaxed mb-4">${dungeon.desc}</p>
+
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 mb-5 text-xs space-y-1.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">รูปแบบแผนที่:</span>
+                                <span class="text-purple-300 font-semibold">5 ชั้นแยกสาย (เลือกเส้นทางเอง)</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">บอสประจำชั้น:</span>
+                                <span class="text-rose-400 font-semibold">${dungeon.bossEnemy.name}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between bg-amber-950/40 border border-amber-500/30 rounded-xl px-3.5 py-2 mb-3 text-xs">
+                            <span class="text-amber-200/80">รางวัลพิชิตบอส:</span>
+                            <span class="font-bold text-amber-300 text-sm"><i class="fa-solid fa-coins mr-1"></i>+${dungeon.goldReward} Gold</span>
+                        </div>
+
+                        <button onclick="startDungeonRun('${dungeon.id}')" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-700 to-red-600 hover:from-rose-600 hover:to-red-500 text-white font-bold text-sm shadow-lg border border-rose-400/40 transition active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-compass"></i>
+                            <span>เริ่มสำรวจดันเจี้ยน</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(cardEl);
+            });
+        }
+
+        let dungeonRun = {
+            active: false,
+            dungeon: null,
+            playerHp: 100,
+            playerMaxHp: 100,
+            goldEarned: 0,
+            bonusDamage: 0,
+            layers: [],
+            currentLayer: -1,
+            currentNodeId: null,
+            visitedNodeIds: [],
+            activeNode: null
+        };
+
+        function generateBranchingMap() {
+            const layers = [];
+            layers.push([
+                { id: '0-0', layer: 0, col: 0, type: 'combat', next: ['1-0', '1-1'] },
+                { id: '0-1', layer: 0, col: 1, type: 'combat', next: ['1-1', '1-2'] }
+            ]);
+
+            const typesL1 = shuffleArray(['combat', 'event', 'elite']);
+            layers.push([
+                { id: '1-0', layer: 1, col: 0, type: typesL1[0], next: ['2-0', '2-1'] },
+                { id: '1-1', layer: 1, col: 1, type: typesL1[1], next: ['2-0', '2-1', '2-2'] },
+                { id: '1-2', layer: 1, col: 2, type: typesL1[2], next: ['2-1', '2-2'] }
+            ]);
+
+            const typesL2 = shuffleArray(['campfire', 'event', 'combat']);
+            layers.push([
+                { id: '2-0', layer: 2, col: 0, type: typesL2[0], next: ['3-0'] },
+                { id: '2-1', layer: 2, col: 1, type: typesL2[1], next: ['3-0', '3-1'] },
+                { id: '2-2', layer: 2, col: 2, type: typesL2[2], next: ['3-1'] }
+            ]);
+
+            const typesL3 = shuffleArray(['campfire', 'elite']);
+            layers.push([
+                { id: '3-0', layer: 3, col: 0, type: typesL3[0], next: ['4-0'] },
+                { id: '3-1', layer: 3, col: 1, type: typesL3[1], next: ['4-0'] }
+            ]);
+
+            layers.push([
+                { id: '4-0', layer: 4, col: 0, type: 'boss', next: [] }
+            ]);
+
+            return layers;
+        }
+
+        function startDungeonRun(dungeonId) {
+            const deck = userData.decks[userData.selectedClass];
+            if (!deck || deck.length < 8) {
+                showToast('เด็คของคุณมีการ์ดน้อยกว่า 8 ใบ กรุณาจัดเด็คก่อน!');
+                switchScreen('deckBuilder');
+                return;
+            }
+
+            const dungeon = DUNGEONS.find(d => d.id === dungeonId);
+            const cls = CLASSES[userData.selectedClass];
+
+            dungeonRun = {
+                active: true,
+                dungeon: dungeon,
+                playerHp: cls.maxHp,
+                playerMaxHp: cls.maxHp,
+                goldEarned: 0,
+                bonusDamage: 0,
+                layers: generateBranchingMap(),
+                currentLayer: -1,
+                currentNodeId: null,
+                visitedNodeIds: [],
+                activeNode: null
+            };
+
+            playSound('card');
+            openDungeonRunMap();
+        }
+
+        function openDungeonRunMap() {
+            switchScreen('dungeonRunMap');
+            renderBranchingMapUI();
+        }
+
+        function renderBranchingMapUI() {
+            const d = dungeonRun.dungeon;
+            document.getElementById('run-dungeon-title').textContent = d.name;
+            document.getElementById('run-floor-badge').textContent = `ชั้นที่ ${Math.min(5, dungeonRun.currentLayer + 2)} / 5`;
+            document.getElementById('run-player-hp').textContent = dungeonRun.playerHp;
+            document.getElementById('run-player-max-hp').textContent = dungeonRun.playerMaxHp;
+            document.getElementById('run-gold-earned').textContent = dungeonRun.goldEarned;
+            document.getElementById('run-player-avatar').innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
+
+            const buffBadge = document.getElementById('run-buff-badge');
+            if (dungeonRun.bonusDamage > 0) {
+                buffBadge.classList.remove('hidden');
+                buffBadge.textContent = `+${dungeonRun.bonusDamage} โจมตี`;
+            } else {
+                buffBadge.classList.add('hidden');
+            }
+
+            const canvas = document.getElementById('branching-map-canvas');
+            Array.from(canvas.children).forEach(child => {
+                if (child.id !== 'map-lines-svg') child.remove();
+            });
+
+            let availableNextIds = [];
+            if (dungeonRun.currentLayer === -1) {
+                availableNextIds = dungeonRun.layers[0].map(n => n.id);
+            } else {
+                const currLayerNodes = dungeonRun.layers[dungeonRun.currentLayer];
+                const currNode = currLayerNodes.find(n => n.id === dungeonRun.currentNodeId);
+                if (currNode) availableNextIds = currNode.next;
+            }
+
+            const nodeMeta = {
+                combat: { icon: 'fa-skull', color: 'text-rose-400', bg: 'bg-rose-950/90', border: 'border-rose-500/50', label: 'มอนสเตอร์' },
+                elite: { icon: 'fa-biohazard', color: 'text-purple-300', bg: 'bg-purple-950/90', border: 'border-purple-400/60', label: 'อีลิท (การ์ดแรร์)' },
+                campfire: { icon: 'fa-fire', color: 'text-amber-400', bg: 'bg-amber-950/90', border: 'border-amber-500/50', label: 'กองไฟพักผ่อน' },
+                event: { icon: 'fa-circle-question', color: 'text-sky-400', bg: 'bg-sky-950/90', border: 'border-sky-500/50', label: 'เหตุการณ์ลึกลับ' },
+                boss: { icon: 'fa-crown', color: 'text-yellow-300', bg: 'bg-gradient-to-br from-rose-900 to-amber-900', border: 'border-yellow-400', label: 'บอสดันเจี้ยน' }
+            };
+
+            dungeonRun.layers.forEach((layerNodes) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-around items-center relative z-10 w-full';
+
+                layerNodes.forEach(node => {
+                    const meta = nodeMeta[node.type];
+                    const isVisited = dungeonRun.visitedNodeIds.includes(node.id);
+                    const isCurrent = dungeonRun.currentNodeId === node.id;
+                    const isAvailable = availableNextIds.includes(node.id);
+
+                    const nodeWrapper = document.createElement('div');
+                    nodeWrapper.className = 'flex flex-col items-center';
+
+                    const btn = document.createElement('button');
+                    btn.id = `map-node-${node.id}`;
+                    const sizeClass = node.type === 'boss' ? 'w-16 h-16 sm:w-20 sm:h-20 text-2xl sm:text-3xl' : 'w-12 h-12 sm:w-14 sm:h-14 text-lg sm:text-xl';
+
+                    let stateClass = 'opacity-40 grayscale cursor-not-allowed';
+                    if (isCurrent) {
+                        stateClass = 'ring-4 ring-amber-400 scale-110 opacity-100';
+                    } else if (isVisited) {
+                        stateClass = 'opacity-75 border-emerald-500 bg-emerald-950/80';
+                    } else if (isAvailable) {
+                        stateClass = 'node-available opacity-100 hover:scale-110';
+                    }
+
+                    btn.className = `${sizeClass} rounded-full ${meta.bg} border-2 ${meta.border} ${meta.color} flex items-center justify-center shadow-xl transition-all relative ${stateClass}`;
+
+                    if (isCurrent) {
+                        btn.innerHTML = `<div class="w-full h-full rounded-full overflow-hidden p-0.5">${generateHeroSVG(userData.appearance, userData.selectedClass)}</div>`;
+                    } else if (isVisited) {
+                        btn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i>`;
+                    } else {
+                        btn.innerHTML = `<i class="fa-solid ${meta.icon}"></i>`;
+                    }
+
+                    if (isAvailable) {
+                        btn.onclick = () => selectMapNode(node);
+                    }
+
+                    const label = document.createElement('span');
+                    label.className = `mt-1.5 text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full ${isAvailable ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40' : 'text-slate-400'}`;
+                    label.textContent = meta.label;
+
+                    nodeWrapper.appendChild(btn);
+                    nodeWrapper.appendChild(label);
+                    rowDiv.appendChild(nodeWrapper);
+                });
+
+                canvas.appendChild(rowDiv);
+            });
+
+            setTimeout(drawMapConnectionsSVG, 40);
+        }
+
+        function drawMapConnectionsSVG() {
+            const svg = document.getElementById('map-lines-svg');
+            const canvas = document.getElementById('branching-map-canvas');
+            if (!svg || !canvas) return;
+
+            const canvasRect = canvas.getBoundingClientRect();
+            svg.innerHTML = '';
+
+            dungeonRun.layers.forEach(layerNodes => {
+                layerNodes.forEach(node => {
+                    const fromEl = document.getElementById(`map-node-${node.id}`);
+                    if (!fromEl) return;
+                    const fromRect = fromEl.getBoundingClientRect();
+                    const x1 = fromRect.left - canvasRect.left + fromRect.width / 2;
+                    const y1 = fromRect.top - canvasRect.top + fromRect.height / 2;
+
+                    node.next.forEach(nextId => {
+                        const toEl = document.getElementById(`map-node-${nextId}`);
+                        if (!toEl) return;
+                        const toRect = toEl.getBoundingClientRect();
+                        const x2 = toRect.left - canvasRect.left + toRect.width / 2;
+                        const y2 = toRect.top - canvasRect.top + toRect.height / 2;
+
+                        const isPathTaken = dungeonRun.visitedNodeIds.includes(node.id) && dungeonRun.visitedNodeIds.includes(nextId);
+                        const isPathNext = dungeonRun.currentNodeId === node.id;
+
+                        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                        line.setAttribute('x1', x1);
+                        line.setAttribute('y1', y1);
+                        line.setAttribute('x2', x2);
+                        line.setAttribute('y2', y2);
+                        line.setAttribute('stroke', isPathTaken ? '#34d399' : (isPathNext ? '#fbbf24' : '#475569'));
+                        line.setAttribute('stroke-width', isPathTaken || isPathNext ? '3.5' : '2');
+                        if (!isPathTaken) line.setAttribute('stroke-dasharray', '6,6');
+                        svg.appendChild(line);
+                    });
+                });
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (currentScreen === 'dungeonRunMap') drawMapConnectionsSVG();
+        });
+
+        function selectMapNode(node) {
+            playSound('card');
+            dungeonRun.currentLayer = node.layer;
+            dungeonRun.currentNodeId = node.id;
+            dungeonRun.visitedNodeIds.push(node.id);
+            dungeonRun.activeNode = node;
+
+            if (node.type === 'combat' || node.type === 'elite' || node.type === 'boss') {
+                startNodeCombat(node);
+            } else if (node.type === 'campfire') {
+                openCampfireModal();
+            } else if (node.type === 'event') {
+                openMysteryEventModal();
+            }
+        }
+
+        function openCampfireModal() {
+            const modal = document.getElementById('node-event-modal');
+            document.getElementById('event-modal-icon').className = 'w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-3xl text-amber-400 mb-3';
+            document.getElementById('event-modal-icon').innerHTML = '<i class="fa-solid fa-fire"></i>';
+            document.getElementById('event-modal-title').textContent = 'กองไฟพักผ่อนอันอบอุ่น';
+            document.getElementById('event-modal-desc').textContent = 'คุณพบกองไฟที่ปลอดภัยกลางดันเจี้ยน เลือกพักฟื้นร่างกายหรือลับคมอาวุธเพื่อเสริมพลัง!';
+
+            const healAmount = Math.round(dungeonRun.playerMaxHp * 0.35);
+            const choicesDiv = document.getElementById('event-modal-choices');
+            choicesDiv.innerHTML = `
+                <button onclick="resolveCampfire('heal', ${healAmount})" class="w-full p-3.5 rounded-2xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-left transition flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-emerald-300 text-sm"><i class="fa-solid fa-heart mr-1.5"></i>พักผ่อนข้างกองไฟ</div>
+                        <div class="text-xs text-slate-300">ฟื้นฟูพลังชีวิต +${healAmount} HP (35% ของ HP สูงสุด)</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-emerald-400"></i>
+                </button>
+                <button onclick="resolveCampfire('sharpen', 2)" class="w-full p-3.5 rounded-2xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-left transition flex items-center justify-between">
+                    <div>
+                        <div class="font-bold text-amber-300 text-sm"><i class="fa-solid fa-hammer mr-1.5"></i>ตีเหล็กเสริมพลังอาวุธ</div>
+                        <div class="text-xs text-slate-300">เพิ่มพลังโจมตีเริ่มต้น +2 ตลอดการลงดันเจี้ยนนี้</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-amber-400"></i>
+                </button>
+            `;
+            modal.classList.remove('hidden');
+        }
+
+        function resolveCampfire(action, val) {
+            playSound('heal');
+            if (action === 'heal') {
+                dungeonRun.playerHp = Math.min(dungeonRun.playerMaxHp, dungeonRun.playerHp + val);
+                showToast(`พักผ่อนฟื้นฟู +${val} HP!`);
+            } else {
+                dungeonRun.bonusDamage += val;
+                showToast(`เสริมพลังอาวุธสำเร็จ! โจมตีแรงขึ้น +${val} ตลอดดันเจี้ยน`);
+            }
+            document.getElementById('node-event-modal').classList.add('hidden');
+            renderBranchingMapUI();
+        }
+
+        function openMysteryEventModal() {
+            const events = [
+                {
+                    title: 'ศาลเจ้าแห่งเลือดโบราณ',
+                    icon: 'fa-torii-gate',
+                    desc: 'รูปปั้นเทพเจ้าโบราณเปล่งแสงสีแดงฉาน พร้อมเสียงกระซิบเรียกร้องเครื่องสังเวย...',
+                    choices: [
+                        { label: 'สละเลือด 12 HP เพื่อรับพรแห่งความมั่งคั่ง (+65 Gold)', fn: () => { dungeonRun.playerHp = Math.max(1, dungeonRun.playerHp - 12); dungeonRun.goldEarned += 65; userData.gold += 65; saveGameData(); showToast('เสีย 12 HP แต่ได้รับ +65 Gold!'); } },
+                        { label: 'สวดภาวนาอย่างสงบ (ฟื้นฟู +15 HP)', fn: () => { dungeonRun.playerHp = Math.min(dungeonRun.playerMaxHp, dungeonRun.playerHp + 15); showToast('ได้รับพรฟื้นฟู +15 HP!'); } }
+                    ]
+                },
+                {
+                    title: 'หีบสมบัติต้องคำสาป',
+                    icon: 'fa-box-open',
+                    desc: 'หีบสมบัติสีทองตั้งอยู่กลางห้องโถง แต่มีไอพิษสีม่วงลอยวนอยู่รอบๆ',
+                    choices: [
+                        { label: 'ฝืนเปิดหีบ (รับการ์ดแรร์ฟรี 1 ใบ แต่เสีย 10 HP)', fn: () => { dungeonRun.playerHp = Math.max(1, dungeonRun.playerHp - 10); const card = grantRandomRareCard(); showToast(`เสีย 10 HP และได้รับ "${card.name}" เข้าคลัง!`); } },
+                        { label: 'เดินผ่านไปอย่างระมัดระวัง (ปลอดภัยไร้รอยขีดข่วน)', fn: () => { showToast('คุณเดินผ่านหีบสมบัติไปอย่างปลอดภัย'); } }
+                    ]
+                },
+                {
+                    title: 'พ่อค้าพเนจรในเงามืด',
+                    icon: 'fa-mask',
+                    desc: 'ชายลึกลับในผ้าคลุมยื่นยาวิเศษให้คุณพร้อมข้อเสนอแลกเปลี่ยน...',
+                    choices: [
+                        { label: 'จ่าย 30 Gold เพื่อดื่มน้ำยาเพิ่มพลัง (+2 โจมตีตลอดดันเจี้ยน)', fn: () => { if (userData.gold >= 30) { userData.gold -= 30; saveGameData(); dungeonRun.bonusDamage += 2; showToast('ดื่มน้ำยาสำเร็จ! พลังโจมตี +2 ตลอดดันเจี้ยน'); } else { showToast('Gold ไม่พอ พ่อค้าจึงเดินจากไป'); } } },
+                        { label: 'ปฏิเสธและเดินทางต่อ', fn: () => { showToast('คุณปฏิเสธข้อเสนอและเดินทางต่อ'); } }
+                    ]
+                }
+            ];
+
+            const ev = events[Math.floor(Math.random() * events.length)];
+            const modal = document.getElementById('node-event-modal');
+            document.getElementById('event-modal-icon').className = 'w-16 h-16 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-3xl text-sky-400 mb-3';
+            document.getElementById('event-modal-icon').innerHTML = `<i class="fa-solid ${ev.icon}"></i>`;
+            document.getElementById('event-modal-title').textContent = ev.title;
+            document.getElementById('event-modal-desc').textContent = ev.desc;
+
+            const choicesDiv = document.getElementById('event-modal-choices');
+            choicesDiv.innerHTML = '';
+            ev.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = `w-full p-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 text-left transition flex items-center justify-between text-xs sm:text-sm font-medium text-slate-200`;
+                btn.innerHTML = `<span>${c.label}</span><i class="fa-solid fa-chevron-right text-amber-400"></i>`;
+                btn.onclick = () => {
+                    playSound('gold');
+                    c.fn();
+                    modal.classList.add('hidden');
+                    renderBranchingMapUI();
+                };
+                choicesDiv.appendChild(btn);
+            });
+
+            modal.classList.remove('hidden');
+        }
+
+        function grantRandomRareCard() {
+            const pool = Object.values(CARDS).filter(c => c.price > 0 && (c.classReq === userData.selectedClass || c.classReq === 'neutral'));
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            userData.collection[chosen.id] = (userData.collection[chosen.id] || 0) + 1;
+            saveGameData();
+            return chosen;
+        }
+
+        function askAbandonDungeon() {
+            openConfirmModal(
+                'ถอนตัวกลับแคมป์?',
+                'ความคืบหน้าในดันเจี้ยนรอบนี้จะสิ้นสุดลง (เหรียญทองที่เก็บได้แล้วจะยังคงอยู่)',
+                () => {
+                    dungeonRun.active = false;
+                    showToast('ถอนตัวกลับสู่แคมป์แล้ว');
+                    switchScreen('dungeonMap');
+                }
+            );
+        }
+
+        /**
+         * ============================================================================
+         * 11. หน้าจอที่ 3, 4 & 4.5: จัดเด็ค ร้านค้า และสมุดสะสมการ์ด (COMPENDIUM)
+         * ============================================================================
+         */
+        let deckCategoryFilter = 'all';
+
+        function setDeckFilter(cat) {
+            deckCategoryFilter = cat;
+            document.querySelectorAll('.deck-filter-btn').forEach(btn => {
+                btn.className = 'deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300';
+            });
+            document.getElementById(`deck-filter-${cat}`).className = 'deck-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white';
+            renderDeckBuilder();
+        }
+
+        function renderDeckBuilder() {
+            const cls = CLASSES[userData.selectedClass];
+            document.getElementById('deck-class-label').textContent = cls.name;
+
+            const currentDeck = userData.decks[userData.selectedClass];
+            const sizeEl = document.getElementById('deck-size-indicator');
+            sizeEl.textContent = `${currentDeck.length} / 15 ใบ`;
+            sizeEl.className = (currentDeck.length >= 8 && currentDeck.length <= 15) ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+
+            const usedCounts = {};
+            currentDeck.forEach(id => usedCounts[id] = (usedCounts[id] || 0) + 1);
+
+            const deckGrid = document.getElementById('current-deck-grid');
+            deckGrid.innerHTML = '';
+            currentDeck.forEach((cardId, idx) => {
+                const card = CARDS[cardId];
+                deckGrid.appendChild(createMiniCardElement(card, 'remove', () => removeCardFromDeck(idx)));
+            });
+
+            const colGrid = document.getElementById('collection-grid');
+            colGrid.innerHTML = '';
+            Object.keys(userData.collection).forEach(cardId => {
+                const card = CARDS[cardId];
+                if (!card || (card.classReq !== userData.selectedClass && card.classReq !== 'neutral')) return;
+                if (deckCategoryFilter !== 'all' && card.category !== deckCategoryFilter) return;
+
+                const ownedTotal = userData.collection[cardId] || 0;
+                const available = ownedTotal - (usedCounts[cardId] || 0);
+                if (ownedTotal > 0) {
+                    colGrid.appendChild(createMiniCardElement(card, 'add', () => addCardToDeck(cardId), available, ownedTotal));
+                }
+            });
+        }
+
+        function createMiniCardElement(card, mode, onClickFn, available = 1, ownedTotal = 1) {
+            const isDisabled = mode === 'add' && available <= 0;
+            const rarityClass = `rarity-${card.rarity || 'common'}`;
+            const formattedDesc = card.desc.replace('{val}', `<strong class="text-white">${card.value}</strong>`);
+
+            const div = document.createElement('div');
+            div.className = `game-card ${rarityClass} rounded-2xl border-2 p-2.5 flex flex-col justify-between relative ${isDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:-translate-y-1'}`;
+            if (!isDisabled) div.onclick = onClickFn;
+
+            const badgeHtml = mode === 'add'
+                ? `<span class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-slate-950 border border-amber-400/60 text-amber-300 text-[10px] font-bold shadow">เหลือ ${available}/${ownedTotal}</span>`
+                : `<span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-minus"></i></span>`;
+
+            div.innerHTML = `
+                ${badgeHtml}
+                <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">${card.cost}</span>
+                    <span class="text-xs font-bold text-slate-100 truncate">${card.name}</span>
+                </div>
+                <div class="my-1 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-center">
+                    <i class="fa-solid ${card.icon} text-2xl text-${card.color}-400"></i>
+                </div>
+                <p class="text-[10px] text-slate-300 text-center leading-tight line-clamp-3 min-h-[36px] flex items-center justify-center">
+                    <span>${formattedDesc}</span>
+                </p>
+            `;
+            return div;
+        }
+
+        function addCardToDeck(cardId) {
+            const deck = userData.decks[userData.selectedClass];
+            if (deck.length >= 15) return showToast('เด็คเต็มแล้ว! (ใส่ได้สูงสุด 15 ใบ)');
+            const usedCount = deck.filter(id => id === cardId).length;
+            if (usedCount >= (userData.collection[cardId] || 0)) return showToast('คุณใส่การ์ดใบนี้ครบตามจำนวนที่มีในคลังแล้ว');
+            playSound('card');
+            deck.push(cardId);
+            saveGameData();
+            renderDeckBuilder();
+        }
+
+        function removeCardFromDeck(index) {
+            const deck = userData.decks[userData.selectedClass];
+            if (deck.length <= 8) return showToast('เด็คต้องมีการ์ดอย่างน้อย 8 ใบ!');
+            playSound('card');
+            deck.splice(index, 1);
+            saveGameData();
+            renderDeckBuilder();
+        }
+
+        function resetDeckToDefault() {
+            playSound('card');
+            userData.decks[userData.selectedClass] = [...CLASSES[userData.selectedClass].starterDeck];
+            saveGameData();
+            renderDeckBuilder();
+            showToast('รีเซ็ตเด็คกลับเป็นชุดเริ่มต้นแล้ว');
+        }
+
+        let shopFilter = 'all';
+        function filterShop(filterType) {
+            shopFilter = filterType;
+            document.querySelectorAll('.shop-filter-btn').forEach(btn => {
+                btn.className = 'shop-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+            });
+            document.getElementById(`shop-filter-${filterType}`).className = 'shop-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600 text-white';
+            renderCardShop();
+        }
+
+        function renderCardShop() {
+            const grid = document.getElementById('shop-cards-grid');
+            grid.innerHTML = '';
+            const shopCards = Object.values(CARDS).filter(c => {
+                if (c.price <= 0) return false;
+                if (shopFilter === 'class') return c.classReq === userData.selectedClass;
+                if (shopFilter === 'neutral') return c.classReq === 'neutral';
+                return true;
+            });
+
+            shopCards.forEach(card => {
+                const owned = userData.collection[card.id] || 0;
+                const canAfford = userData.gold >= card.price;
+                const rarityClass = `rarity-${card.rarity}`;
+                const formattedDesc = card.desc.replace('{val}', `<strong class="text-white">${card.value}</strong>`);
+                const classBadgeMap = {
+                    knight: { text: 'เฉพาะอัศวิน', color: 'text-sky-300 bg-sky-950 border-sky-500/40' },
+                    mage: { text: 'เฉพาะจอมเวท', color: 'text-purple-300 bg-purple-950 border-purple-500/40' },
+                    ranger: { text: 'เฉพาะนักธนู', color: 'text-emerald-300 bg-emerald-950 border-emerald-500/40' },
+                    neutral: { text: 'ใช้ได้ทุกอาชีพ', color: 'text-amber-300 bg-amber-950 border-amber-500/40' }
+                };
+                const cBadge = classBadgeMap[card.classReq];
+
+                const div = document.createElement('div');
+                div.className = `game-card ${rarityClass} rounded-2xl border-2 p-4 flex flex-col justify-between`;
+                div.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center text-[10px] mb-2">
+                            <span class="px-2 py-0.5 rounded border ${cBadge.color} font-medium">${cBadge.text}</span>
+                            <span class="text-slate-400 uppercase font-bold">${card.rarity}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="w-7 h-7 rounded-full bg-indigo-600 border border-indigo-300 text-white font-bold text-sm flex items-center justify-center flex-shrink-0">${card.cost}</div>
+                            <h4 class="text-sm font-bold text-white truncate flex-1">${card.name}</h4>
+                        </div>
+                        <div class="my-2 py-4 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-center">
+                            <i class="fa-solid ${card.icon} text-4xl text-${card.color}-400 drop-shadow"></i>
+                        </div>
+                        <p class="text-xs text-slate-300 text-center bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/80 min-h-[54px] flex items-center justify-center mb-3">
+                            <span>${formattedDesc}</span>
+                        </p>
+                    </div>
+                    <div>
+                        <div class="text-center text-xs text-slate-400 mb-2">มีในคลังแล้ว: <strong class="text-white">${owned} ใบ</strong></div>
+                        <button onclick="buyCard('${card.id}')" class="w-full py-2.5 rounded-xl ${canAfford ? 'bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white shadow-lg' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} font-bold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-coins ${canAfford ? 'text-amber-200' : 'text-slate-600'}"></i>
+                            <span>ซื้อการ์ด (${card.price} Gold)</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function buyCard(cardId) {
+            const card = CARDS[cardId];
+            if (!card || userData.gold < card.price) return showToast('เหรียญทองไม่เพียงพอ! ลงดันเจี้ยนเพื่อหาเงินเพิ่มนะ');
+            playSound('gold');
+            userData.gold -= card.price;
+            userData.collection[cardId] = (userData.collection[cardId] || 0) + 1;
+            saveGameData();
+            renderCardShop();
+            showToast(`ซื้อการ์ด "${card.name}" เข้าคลังเรียบร้อย!`);
+        }
+
+        function buyMysteryPack() {
+            if (userData.gold < 100) return showToast('ต้องใช้ 100 Gold เพื่อสุ่มซองการ์ดพิเศษ!');
+            playSound('gold');
+            userData.gold -= 100;
+            const card = grantRandomRareCard();
+            renderCardShop();
+
+            const slot = document.getElementById('pack-reveal-card-slot');
+            const rarityClass = `rarity-${card.rarity}`;
+            const formattedDesc = card.desc.replace('{val}', `<strong class="text-white">${card.value}</strong>`);
+            slot.innerHTML = `
+                <div class="game-card ${rarityClass} rounded-3xl border-2 p-5 flex flex-col justify-between shadow-2xl">
+                    <div class="flex justify-between items-center text-xs mb-2">
+                        <span class="text-amber-300 uppercase font-extrabold tracking-wider">${card.rarity}</span>
+                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">${card.cost}</span>
+                    </div>
+                    <h4 class="text-base font-bold text-white mb-2">${card.name}</h4>
+                    <div class="my-2 py-6 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-center">
+                        <i class="fa-solid ${card.icon} text-5xl text-${card.color}-400"></i>
+                    </div>
+                    <p class="text-xs text-slate-200 bg-slate-950/60 p-3 rounded-xl border border-slate-800 mt-2">
+                        ${formattedDesc}
+                    </p>
+                </div>
+            `;
+            document.getElementById('pack-reveal-modal').classList.remove('hidden');
+        }
+
+        function renderCompendium() {
+            const grid = document.getElementById('compendium-cards-grid');
+            grid.innerHTML = '';
+            const allCards = Object.values(CARDS);
+            let unlockedCount = 0;
+
+            allCards.forEach(card => {
+                const owned = userData.collection[card.id] || 0;
+                if (owned > 0) unlockedCount++;
+
+                const rarityClass = owned > 0 ? `rarity-${card.rarity}` : 'border-slate-800 opacity-55 grayscale';
+                const formattedDesc = card.desc.replace('{val}', `<strong class="text-white">${card.value}</strong>`);
+
+                const div = document.createElement('div');
+                div.className = `game-card ${rarityClass} rounded-2xl border-2 p-3 flex flex-col justify-between relative`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-center text-[10px] mb-1.5">
+                        <span class="uppercase font-bold text-slate-400">${card.rarity}</span>
+                        <span class="px-2 py-0.5 rounded-full ${owned > 0 ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40' : 'bg-slate-900 text-slate-500'}">
+                            ${owned > 0 ? `ครอบครอง ${owned}` : 'ยังไม่ปลดล็อก'}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mb-1.5">
+                        <span class="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">${card.cost}</span>
+                        <span class="text-xs font-bold text-white truncate">${card.name}</span>
+                    </div>
+                    <div class="my-1 py-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-center">
+                        <i class="fa-solid ${owned > 0 ? card.icon : 'fa-lock'} text-2xl ${owned > 0 ? `text-${card.color}-400` : 'text-slate-600'}"></i>
+                    </div>
+                    <p class="text-[10px] text-slate-300 text-center leading-tight min-h-[38px] flex items-center justify-center">
+                        <span>${formattedDesc}</span>
+                    </p>
+                `;
+                grid.appendChild(div);
+            });
+
+            document.getElementById('compendium-progress-text').textContent = `${unlockedCount} / ${allCards.length} ใบ`;
+        }
+
+        /**
+         * ============================================================================
+         * 12. ระบบต่อสู้แบบ TURN-BASED CARD BATTLE (COMBAT ENGINE)
+         * ============================================================================
+         */
+        let combat = {
+            nodeType: 'combat',
+            turn: 1,
+            isPlayerTurn: true,
+            isAnimating: false,
+            player: { hp: 100, maxHp: 100, block: 0, energy: 3, maxEnergy: 3, strength: 0, evasion: 0 },
+            enemy: { name: '', hp: 0, maxHp: 0, gold: 0, block: 0, strength: 0, poison: 0, sprite: 'skeleton', moves: [], moveIndex: 0 },
+            drawPile: [],
+            hand: [],
+            discardPile: []
+        };
+
+        function startNodeCombat(node) {
+            const d = dungeonRun.dungeon;
+            const cls = CLASSES[userData.selectedClass];
+            let enemyTemplate;
+
+            if (node.type === 'boss') {
+                enemyTemplate = d.bossEnemy;
+                document.getElementById('combat-node-label').textContent = 'บอสประจำดันเจี้ยน!';
+            } else if (node.type === 'elite') {
+                enemyTemplate = d.eliteEnemy;
+                document.getElementById('combat-node-label').textContent = 'ศัตรูระดับอีลิท';
+            } else {
+                enemyTemplate = d.normalEnemies[Math.floor(Math.random() * d.normalEnemies.length)];
+                document.getElementById('combat-node-label').textContent = `ชั้นที่ ${node.layer + 1} • การต่อสู้`;
+            }
+
+            combat.nodeType = node.type;
+            combat.turn = 1;
+            combat.isPlayerTurn = true;
+            combat.isAnimating = false;
+            combat.player = {
+                hp: dungeonRun.playerHp,
+                maxHp: dungeonRun.playerMaxHp,
+                block: 0,
+                energy: cls.maxEnergy,
+                maxEnergy: cls.maxEnergy,
+                strength: dungeonRun.bonusDamage,
+                evasion: 0
+            };
+
+            combat.enemy = {
+                name: enemyTemplate.name,
+                hp: enemyTemplate.maxHp,
+                maxHp: enemyTemplate.maxHp,
+                gold: enemyTemplate.gold,
+                block: 0,
+                strength: 0,
+                poison: 0,
+                sprite: enemyTemplate.sprite,
+                moves: enemyTemplate.moves,
+                moveIndex: 0
+            };
+
+            document.getElementById('combat-dungeon-name').textContent = d.name;
+            document.getElementById('combat-player-name').textContent = `${userData.heroName} (${cls.name})`;
+            document.getElementById('combat-player-avatar').innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
+            document.getElementById('enemy-svg-box').innerHTML = getMonsterSVG(enemyTemplate.sprite);
+
+            combat.drawPile = shuffleArray([...userData.decks[userData.selectedClass]]);
+            combat.hand = [];
+            combat.discardPile = [];
+
+            playSound('attack');
+            switchScreen('combat');
+            drawCards(5);
+            updateCombatUI();
+            setBattleLog(`เผชิญหน้ากับ ${combat.enemy.name}!`);
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function drawCards(count) {
+            for (let i = 0; i < count; i++) {
+                if (combat.hand.length >= 7) break;
+                if (combat.drawPile.length === 0) {
+                    if (combat.discardPile.length === 0) break;
+                    combat.drawPile = shuffleArray([...combat.discardPile]);
+                    combat.discardPile = [];
+                }
+                combat.hand.push(combat.drawPile.pop());
+            }
+        }
+
+        function playCard(handIndex) {
+            if (!combat.isPlayerTurn || combat.isAnimating) return;
+            const cardId = combat.hand[handIndex];
+            const card = CARDS[cardId];
+
+            if (combat.player.energy < card.cost) return showToast('มานาไม่เพียงพอ!');
+
+            combat.player.energy -= card.cost;
+            combat.hand.splice(handIndex, 1);
+            combat.discardPile.push(cardId);
+
+            if (card.type === 'attack') {
+                const dmg = card.value + combat.player.strength;
+                playSound('attack'); damageEnemy(dmg); triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" โจมตี ${dmg} ดาเมจ!`);
+            } else if (card.type === 'multiAttack') {
+                playSound('attack');
+                const totalDmg = (card.value + combat.player.strength) * card.hits;
+                damageEnemy(totalDmg); triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" ยิงต่อเนื่อง ${card.hits} ครั้ง รวม ${totalDmg} ดาเมจ!`);
+            } else if (card.type === 'shieldBash') {
+                const bashDmg = combat.player.block + combat.player.strength;
+                playSound('attack'); damageEnemy(bashDmg); triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" กระแทกโล่สร้างความเสียหาย ${bashDmg} ดาเมจ!`);
+            } else if (card.type === 'block') {
+                playSound('shield'); combat.player.block += card.value;
+                spawnFloatingText('player-stats-box', `+${card.value} เกราะ`, 'text-sky-400');
+                setBattleLog(`ใช้ "${card.name}" ได้รับเกราะ ${card.value} หน่วย`);
+            } else if (card.type === 'blockAndDraw') {
+                playSound('shield'); combat.player.block += card.value; drawCards(card.drawVal);
+                spawnFloatingText('player-stats-box', `+${card.value} เกราะ`, 'text-sky-400');
+                setBattleLog(`ใช้ "${card.name}" รับเกราะ ${card.value} และจั่วการ์ด ${card.drawVal} ใบ`);
+            } else if (card.type === 'buffAndBlock') {
+                playSound('shield'); combat.player.strength += card.value; combat.player.block += card.blockVal;
+                spawnFloatingText('player-stats-box', `+${card.value} โจมตี / +${card.blockVal} เกราะ`, 'text-amber-300');
+                setBattleLog(`ใช้ "${card.name}" เพิ่มพลังโจมตี +${card.value} และรับเกราะ ${card.blockVal}`);
+            } else if (card.type === 'juggernaut') {
+                playSound('attack'); const dmg = card.value + combat.player.strength;
+                damageEnemy(dmg); combat.player.block += card.blockVal; triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" โจมตี ${dmg} ดาเมจ และรับเกราะ ${card.blockVal}!`);
+            } else if (card.type === 'frost') {
+                playSound('attack'); const dmg = card.value + combat.player.strength;
+                damageEnemy(dmg); combat.player.block += card.blockVal; triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" โจมตี ${dmg} และสร้างเกราะน้ำแข็ง ${card.blockVal}`);
+            } else if (card.type === 'poison') {
+                playSound('attack'); const dmg = card.value + combat.player.strength;
+                damageEnemy(dmg); combat.enemy.poison += card.poisonVal; triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" โจมตี ${dmg} และติดพิษ ${card.poisonVal} หน่วย!`);
+            } else if (card.type === 'evasion') {
+                playSound('shield'); combat.player.evasion += card.value;
+                spawnFloatingText('player-stats-box', `หลบหลีก +${card.value}`, 'text-purple-300');
+                setBattleLog(`ใช้ "${card.name}" เตรียมพร้อมหลบหลีกการโจมตีครั้งถัดไป!`);
+            } else if (card.type === 'draw') {
+                playSound('card'); drawCards(card.value);
+                setBattleLog(`ใช้ "${card.name}" จั่วการ์ดเพิ่ม ${card.value} ใบ`);
+            } else if (card.type === 'energy') {
+                playSound('heal'); combat.player.energy += card.value;
+                spawnFloatingText('player-stats-box', `+${card.value} มานา`, 'text-amber-300');
+                setBattleLog(`ใช้ "${card.name}" ฟื้นฟูมานา +${card.value} หน่วย!`);
+            } else if (card.type === 'heal') {
+                playSound('heal'); const healed = Math.min(combat.player.maxHp - combat.player.hp, card.value);
+                combat.player.hp += healed;
+                spawnFloatingText('player-stats-box', `+${healed} HP`, 'text-emerald-400');
+                setBattleLog(`ใช้ "${card.name}" ฟื้นฟู HP ${healed} หน่วย`);
+            } else if (card.type === 'lifesteal') {
+                playSound('attack'); const dmg = card.value + combat.player.strength;
+                damageEnemy(dmg);
+                const healed = Math.min(combat.player.maxHp - combat.player.hp, dmg);
+                combat.player.hp += healed; triggerSlashVFX();
+                setBattleLog(`ใช้ "${card.name}" ดูดเลือด ${dmg} ดาเมจ และฟื้นฟู ${healed} HP!`);
+            } else if (card.type === 'buff') {
+                playSound('heal'); combat.player.strength += card.value;
+                spawnFloatingText('player-stats-box', `+${card.value} พลังโจมตี`, 'text-amber-400');
+                setBattleLog(`ใช้ "${card.name}" เพิ่มพลังโจมตีถาวร +${card.value}!`);
+            } else if (card.type === 'phoenix') {
+                playSound('heal'); const healed = Math.min(combat.player.maxHp - combat.player.hp, card.value);
+                combat.player.hp += healed; combat.player.block += 10; drawCards(card.drawVal);
+                spawnFloatingText('player-stats-box', `+${healed} HP / +10 เกราะ`, 'text-amber-300');
+                setBattleLog(`พรแห่งฟีนิกซ์ฟื้นฟู ${healed} HP, รับเกราะ 10 และจั่วการ์ด 2 ใบ!`);
+            }
+
+            updateCombatUI();
+            checkEnemyDefeated();
+        }
+
+        function damageEnemy(amount) {
+            let dmg = amount;
+            const sprite = document.getElementById('enemy-sprite-container');
+            sprite.classList.remove('animate-shake');
+            void sprite.offsetWidth;
+            sprite.classList.add('animate-shake');
+
+            if (combat.enemy.block > 0) {
+                if (combat.enemy.block >= dmg) {
+                    combat.enemy.block -= dmg;
+                    spawnFloatingText('enemy-sprite-container', `ป้องกันได้ (${dmg})`, 'text-sky-300');
+                    return;
+                } else {
+                    dmg -= combat.enemy.block;
+                    combat.enemy.block = 0;
+                }
+            }
+            combat.enemy.hp = Math.max(0, combat.enemy.hp - dmg);
+            spawnFloatingText('enemy-sprite-container', `-${dmg}`, 'text-rose-500 text-3xl font-black');
+        }
+
+        function checkEnemyDefeated() {
+            if (combat.enemy.hp <= 0) {
+                combat.isAnimating = true;
+                dungeonRun.playerHp = combat.player.hp;
+                setTimeout(() => handleNodeVictory(), 750);
+            }
+        }
+
+        function endPlayerTurn() {
+            if (!combat.isPlayerTurn || combat.isAnimating) return;
+            combat.isPlayerTurn = false;
+            combat.isAnimating = true;
+
+            while (combat.hand.length > 0) combat.discardPile.push(combat.hand.pop());
+            updateCombatUI();
+            setBattleLog(`เทิร์นของ ${combat.enemy.name}...`);
+
+            setTimeout(() => {
+                if (combat.enemy.poison > 0) {
+                    const poisonDmg = combat.enemy.poison;
+                    combat.enemy.hp = Math.max(0, combat.enemy.hp - poisonDmg);
+                    combat.enemy.poison = Math.max(0, combat.enemy.poison - 1);
+                    spawnFloatingText('enemy-sprite-container', `พิษ -${poisonDmg}`, 'text-emerald-400 text-2xl font-bold');
+                    updateCombatUI();
+                    if (combat.enemy.hp <= 0) return checkEnemyDefeated();
+                }
+                executeEnemyMove();
+            }, 650);
+        }
+
+        function executeEnemyMove() {
+            combat.enemy.block = 0;
+            const move = combat.enemy.moves[combat.enemy.moveIndex];
+            const sprite = document.getElementById('enemy-sprite-container');
+
+            if (move.type === 'attack') {
+                sprite.classList.remove('animate-lunge');
+                void sprite.offsetWidth;
+                sprite.classList.add('animate-lunge');
+                const totalDmg = move.value + combat.enemy.strength;
+                damagePlayer(totalDmg);
+                setBattleLog(`${combat.enemy.name} โจมตี ${totalDmg} ดาเมจ!`);
+            } else if (move.type === 'defend') {
+                playSound('shield'); combat.enemy.block += move.value;
+                spawnFloatingText('enemy-sprite-container', `+${move.value} เกราะ`, 'text-sky-400');
+                setBattleLog(`${combat.enemy.name} ตั้งเกราะป้องกัน ${move.value} หน่วย`);
+            } else if (move.type === 'heal') {
+                playSound('heal'); const healed = Math.min(combat.enemy.maxHp - combat.enemy.hp, move.value);
+                combat.enemy.hp += healed;
+                spawnFloatingText('enemy-sprite-container', `+${healed} HP`, 'text-emerald-400');
+                setBattleLog(`${combat.enemy.name} ฟื้นฟูพลังชีวิต ${healed} หน่วย`);
+            } else if (move.type === 'buff') {
+                combat.enemy.strength += move.value;
+                spawnFloatingText('enemy-sprite-container', `+${move.value} พลังโจมตี`, 'text-amber-400');
+                setBattleLog(`${combat.enemy.name} เสริมพลังโจมตี (+${move.value})!`);
+            }
+
+            combat.enemy.moveIndex = (combat.enemy.moveIndex + 1) % combat.enemy.moves.length;
+            updateCombatUI();
+
+            if (combat.player.hp <= 0) {
+                setTimeout(() => handleDungeonDefeat(), 700);
+                return;
+            }
+
+            setTimeout(() => {
+                combat.turn += 1;
+                combat.isPlayerTurn = true;
+                combat.isAnimating = false;
+                combat.player.block = 0;
+                combat.player.energy = combat.player.maxEnergy;
+                drawCards(5);
+                updateCombatUI();
+                setBattleLog('เทิร์นของคุณ! เลือกการ์ดเพื่อต่อสู้');
+            }, 850);
+        }
+
+        function damagePlayer(amount) {
+            if (combat.player.evasion > 0) {
+                combat.player.evasion -= 1;
+                playSound('shield');
+                spawnFloatingText('player-stats-box', 'หลบหลีกสำเร็จ! (Miss)', 'text-purple-300 text-xl font-bold');
+                return;
+            }
+            let dmg = amount;
+            const body = document.getElementById('app-body');
+            body.classList.remove('animate-shake');
+            void body.offsetWidth;
+            body.classList.add('animate-shake');
+
+            if (combat.player.block > 0) {
+                if (combat.player.block >= dmg) {
+                    playSound('shield'); combat.player.block -= dmg;
+                    spawnFloatingText('player-stats-box', `ป้องกันได้! (${dmg})`, 'text-sky-300');
+                    return;
+                } else {
+                    dmg -= combat.player.block;
+                    combat.player.block = 0;
+                }
+            }
+            playSound('attack');
+            combat.player.hp = Math.max(0, combat.player.hp - dmg);
+            spawnFloatingText('player-stats-box', `-${dmg} HP`, 'text-rose-500 text-2xl font-bold');
+        }
+
+        function updateCombatUI() {
+            document.getElementById('combat-turn-counter').textContent = combat.turn;
+            document.getElementById('enemy-name').textContent = combat.enemy.name;
+            document.getElementById('enemy-hp').textContent = combat.enemy.hp;
+            document.getElementById('enemy-max-hp').textContent = combat.enemy.maxHp;
+            document.getElementById('enemy-hp-bar').style.width = `${(combat.enemy.hp / combat.enemy.maxHp) * 100}%`;
+
+            const eBlock = document.getElementById('enemy-block-badge');
+            eBlock.classList.toggle('hidden', combat.enemy.block <= 0);
+            if (combat.enemy.block > 0) document.getElementById('enemy-block-val').textContent = combat.enemy.block;
+
+            const ePoison = document.getElementById('enemy-poison-badge');
+            ePoison.classList.toggle('hidden', combat.enemy.poison <= 0);
+            if (combat.enemy.poison > 0) document.getElementById('enemy-poison-val').textContent = combat.enemy.poison;
+
+            const nextMove = combat.enemy.moves[combat.enemy.moveIndex];
+            const intentIcon = document.getElementById('enemy-intent-icon');
+            intentIcon.className = nextMove.color;
+            intentIcon.innerHTML = `<i class="fa-solid ${nextMove.icon}"></i>`;
+            document.getElementById('enemy-intent-text').textContent = (nextMove.type === 'attack' && combat.enemy.strength > 0)
+                ? `โจมตี ${nextMove.value + combat.enemy.strength} ดาเมจ` : nextMove.text;
+
+            document.getElementById('player-hp').textContent = combat.player.hp;
+            document.getElementById('player-max-hp').textContent = combat.player.maxHp;
+            document.getElementById('player-hp-bar').style.width = `${(combat.player.hp / combat.player.maxHp) * 100}%`;
+            document.getElementById('player-energy').textContent = combat.player.energy;
+            document.getElementById('player-max-energy').textContent = combat.player.maxEnergy;
+
+            const pBlock = document.getElementById('player-block-badge');
+            pBlock.classList.toggle('hidden', combat.player.block <= 0);
+            if (combat.player.block > 0) document.getElementById('player-block-val').textContent = combat.player.block;
+
+            const pBuff = document.getElementById('player-buff-badge');
+            pBuff.classList.toggle('hidden', combat.player.strength <= 0);
+            if (combat.player.strength > 0) document.getElementById('player-strength-val').textContent = combat.player.strength;
+
+            const pEva = document.getElementById('player-evasion-badge');
+            pEva.classList.toggle('hidden', combat.player.evasion <= 0);
+            if (combat.player.evasion > 0) document.getElementById('player-evasion-val').textContent = combat.player.evasion;
+
+            document.getElementById('draw-pile-count').textContent = combat.drawPile.length;
+            document.getElementById('discard-pile-count').textContent = combat.discardPile.length;
+
+            const endBtn = document.getElementById('end-turn-btn');
+            endBtn.disabled = !combat.isPlayerTurn || combat.isAnimating;
+            endBtn.classList.toggle('opacity-50', endBtn.disabled);
+
+            renderCombatHand();
+        }
+
+        function renderCombatHand() {
+            const container = document.getElementById('hand-container');
+            container.innerHTML = '';
+
+            combat.hand.forEach((cardId, idx) => {
+                const card = CARDS[cardId];
+                const canPlay = combat.isPlayerTurn && !combat.isAnimating && combat.player.energy >= card.cost;
+
+                let displayVal = card.value;
+                if (['attack', 'multiAttack', 'frost', 'poison', 'juggernaut', 'lifesteal'].includes(card.type)) {
+                    displayVal = card.value + combat.player.strength;
+                }
+                const formattedDesc = card.desc.replace('{val}', `<strong class="text-amber-300">${displayVal}</strong>`);
+                const rarityClass = `rarity-${card.rarity || 'common'}`;
+
+                const cardEl = document.createElement('div');
+                cardEl.className = `game-card ${rarityClass} relative flex-shrink-0 w-32 sm:w-36 h-44 sm:h-48 rounded-2xl border-2 p-2.5 flex flex-col justify-between cursor-pointer ${canPlay ? 'playable' : 'disabled'}`;
+                if (canPlay) cardEl.onclick = () => playCard(idx);
+
+                cardEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-indigo-600 border border-indigo-300 text-white font-bold text-xs sm:text-sm flex items-center justify-center flex-shrink-0">${card.cost}</div>
+                        <span class="text-xs font-bold text-slate-100 truncate">${card.name}</span>
+                    </div>
+                    <div class="my-1 flex-1 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-center">
+                        <i class="fa-solid ${card.icon} text-2xl sm:text-3xl text-${card.color}-400"></i>
+                    </div>
+                    <div class="bg-slate-950/85 rounded-xl p-1.5 text-center border border-slate-800/80 min-h-[48px] flex items-center justify-center">
+                        <p class="text-[10px] sm:text-[11px] text-slate-300 leading-tight">${formattedDesc}</p>
+                    </div>
+                `;
+                container.appendChild(cardEl);
+            });
+        }
+
+        let lastBattleWasBoss = false;
+
+        function handleNodeVictory() {
+            playSound('gold');
+            const reward = combat.enemy.gold;
+            userData.gold += reward;
+            dungeonRun.goldEarned += reward;
+            lastBattleWasBoss = (combat.nodeType === 'boss');
+
+            let bonusCardText = '';
+            if (combat.nodeType === 'elite' || lastBattleWasBoss) {
+                const bonusCard = grantRandomRareCard();
+                bonusCardText = `โบนัสพิเศษ: ได้รับการ์ด "${bonusCard.name}" เข้าคลัง!`;
+            }
+
+            if (lastBattleWasBoss) {
+                if (!userData.clearedDungeons.includes(dungeonRun.dungeon.id)) {
+                    userData.clearedDungeons.push(dungeonRun.dungeon.id);
+                }
+            }
+            saveGameData();
+
+            const modal = document.getElementById('battle-result-modal');
+            document.getElementById('result-icon').className = 'w-20 h-20 mx-auto rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-4xl text-amber-400 mb-4';
+            document.getElementById('result-icon').innerHTML = lastBattleWasBoss ? '<i class="fa-solid fa-crown"></i>' : '<i class="fa-solid fa-swords"></i>';
+            document.getElementById('result-title').textContent = lastBattleWasBoss ? 'พิชิตบอสดันเจี้ยนสำเร็จ!' : 'ได้รับชัยชนะ!';
+            document.getElementById('result-title').className = 'font-fantasy text-2xl sm:text-3xl font-bold text-amber-300 mb-2';
+            document.getElementById('result-desc').textContent = lastBattleWasBoss
+                ? `ยอดเยี่ยมมาก ${userData.heroName}! คุณพิชิต "${dungeonRun.dungeon.name}" ได้สำเร็จแล้ว`
+                : `ปราบ ${combat.enemy.name} สำเร็จ! เตรียมเลือกเส้นทางถัดไปบนแผนที่`;
+            document.getElementById('result-reward-box').classList.remove('hidden');
+            document.getElementById('result-gold-amount').textContent = reward;
+
+            const bonusEl = document.getElementById('result-bonus-card-text');
+            if (bonusCardText) {
+                bonusEl.textContent = bonusCardText;
+                bonusEl.classList.remove('hidden');
+            } else {
+                bonusEl.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function handleDungeonDefeat() {
+            lastBattleWasBoss = true;
+            dungeonRun.active = false;
+            const modal = document.getElementById('battle-result-modal');
+            document.getElementById('result-icon').className = 'w-20 h-20 mx-auto rounded-full bg-rose-500/20 border border-rose-500 flex items-center justify-center text-4xl text-rose-500 mb-4';
+            document.getElementById('result-icon').innerHTML = '<i class="fa-solid fa-skull"></i>';
+            document.getElementById('result-title').textContent = 'พ่ายแพ้ในการต่อสู้';
+            document.getElementById('result-title').className = 'font-fantasy text-2xl sm:text-3xl font-bold text-rose-400 mb-2';
+            document.getElementById('result-desc').textContent = 'พลังชีวิตของคุณหมดลง (เหรียญทองที่สะสมไว้ก่อนหน้ายังคงอยู่) ลองจัดเด็คใหม่หรือซื้อการ์ดเพิ่มที่ร้านค้าแล้วกลับมาลุยใหม่!';
+            document.getElementById('result-reward-box').classList.add('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function closeBattleResult() {
+            document.getElementById('battle-result-modal').classList.add('hidden');
+            if (lastBattleWasBoss) {
+                dungeonRun.active = false;
+                switchScreen('dungeonMap');
+            } else {
+                openDungeonRunMap();
+            }
+        }
+
+        function askFleeCombat() {
+            openConfirmModal(
+                'หนีออกจากดันเจี้ยน?',
+                'หากหนีจากการต่อสู้ การสำรวจดันเจี้ยนรอบนี้จะยุติลงทันที',
+                () => {
+                    dungeonRun.active = false;
+                    showToast('ถอนตัวออกจากดันเจี้ยนแล้ว');
+                    switchScreen('dungeonMap');
+                }
+            );
+        }
+
+        /**
+         * ============================================================================
+         * 13. เอฟเฟกต์ภาพเสริม (VFX & TOAST)
+         * ============================================================================
+         */
+        function spawnFloatingText(targetId, text, colorClass) {
+            const target = document.getElementById(targetId);
+            if (!target) return;
+            const el = document.createElement('div');
+            el.className = `floating-text absolute top-1/3 left-1/2 z-40 font-bold text-lg sm:text-xl whitespace-nowrap ${colorClass}`;
+            el.textContent = text;
+            target.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function triggerSlashVFX() {
+            const vfx = document.getElementById('slash-vfx');
+            vfx.classList.remove('hidden');
+            setTimeout(() => vfx.classList.add('hidden'), 350);
+        }
+
+        function setBattleLog(msg) {
+            document.getElementById('battle-log').textContent = msg;
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-message');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2300);
+        }
+
+        window.onload = function() {
+            initEmberCanvas();
+            loadSaveData();
+            switchScreen('titleScreen');
+        };
+    </script>
+</body>
+</html>
