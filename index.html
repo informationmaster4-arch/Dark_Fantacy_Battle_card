@@ -112,6 +112,20 @@
             animation: packReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
+        /* สไตล์โหนด Skill Tree */
+        .skill-node-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .skill-node-card.unlocked {
+            border-color: #34d399;
+            box-shadow: 0 0 18px rgba(52, 211, 153, 0.25);
+        }
+        .skill-node-card.available:hover {
+            transform: translateY(-4px);
+            border-color: #fbbf24;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+        }
+
         /* Custom Scrollbar */
         ::-webkit-scrollbar { height: 6px; width: 6px; }
         ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
@@ -172,7 +186,7 @@
                 หอคอยเงามรณะ
             </h2>
             <p class="text-slate-400 text-xs sm:text-sm max-w-md mb-8 leading-relaxed">
-                สร้างนักรบในแบบของคุณ เลือกเส้นทางพิชิตดันเจี้ยนสุดอันตราย สะสมการ์ดเวทมนตร์และอาวุธในตำนานเพื่อโค่นล้มราชันย์มังกรเงา
+                สร้างนักรบในแบบของคุณ เลือกเส้นทางพิชิตดันเจี้ยนทั้ง 10 ด่าน พัฒนาขั้นอาชีพและอัพเกรดสกิลทรีเพื่อโค่นล้มเทพเจ้าแห่งเงามรณะ
             </p>
 
             <div class="w-full max-w-xs space-y-3">
@@ -188,65 +202,153 @@
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
                     <span>เริ่มการผจญภัยใหม่</span>
                 </button>
+
+                <button onclick="openCheatModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-purple-500/40 text-purple-300 font-semibold text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-terminal text-amber-300"></i>
+                    <span>ใส่รหัสโกง (Cheat Code)</span>
+                </button>
             </div>
         </div>
     </section>
 
-    <!-- ==================== แถบเมนูด้านบน (TOP NAVBAR) ==================== -->
-    <header id="main-top-header" class="hidden w-full bg-slate-950/90 border-b border-purple-900/50 px-3 sm:px-6 py-2.5 sticky top-0 z-30 backdrop-blur-md">
-        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2">
-            <!-- โลโก้เกม & รูปตัวละครปัจจุบัน -->
-            <div class="flex items-center gap-2.5">
-                <button onclick="switchScreen('titleScreen')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center transition" title="กลับหน้าเมนูหลัก">
-                    <i class="fa-solid fa-house text-xs"></i>
-                </button>
-                <button onclick="switchScreen('charSelect')" class="flex items-center gap-2.5 text-left group" title="ปรับแต่งตัวละคร / เปลี่ยนอาชีพ">
-                    <div id="nav-avatar-box" class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-800 to-indigo-950 flex items-center justify-center border border-purple-400/50 shadow-inner overflow-hidden group-hover:scale-105 transition">
-                        <i class="fa-solid fa-dungeon text-amber-300 text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-fantasy text-sm sm:text-base font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-200 to-indigo-300 leading-none">
-                            SHADOW SPIRE
-                        </h1>
-                        <p id="nav-class-name" class="text-xs text-slate-300 mt-0.5 font-medium">สร้างตัวละครของคุณ</p>
-                    </div>
+    <!-- หน้าต่างใส่รหัสโกงเกม (CHEAT CODE MODAL - ล็อกด้วยรหัสผ่าน 7777 ก่อนใช้งาน) -->
+    <div id="cheat-code-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-purple-500/60 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-fantasy text-lg font-bold text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-terminal text-purple-400"></i> คอนโซลรหัสโกง (Cheat Console)
+                </h3>
+                <button onclick="closeCheatModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- แถบปุ่มนำทางหลัก (Main Hub Navigation) -->
-            <nav id="main-nav-tabs" class="hidden flex items-center gap-1 sm:gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
-                <button onclick="switchScreen('dungeonMap')" id="tab-dungeonMap" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-map-location-dot text-rose-400"></i>
+            <!-- ขั้นที่ 1: ใส่รหัสผ่าน 7777 เพื่อปลดล็อกคอนโซล -->
+            <div id="cheat-lock-view">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-2xl text-amber-300 mb-3">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 text-center mb-4">
+                    คอนโซลระบบถูกล็อกอยู่ กรุณากรอกรหัสผ่านปลดล็อกเพื่อเข้าใช้งานฟังก์ชันโกงเกม
+                </p>
+                <div class="flex gap-2">
+                    <input type="password" id="cheat-passcode-input" maxlength="10" placeholder="ใส่รหัสปลดล็อก..." onkeydown="if(event.key==='Enter') unlockCheatConsole()"
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-center text-white tracking-widest outline-none">
+                    <button onclick="unlockCheatConsole()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm transition active:scale-95">
+                        ปลดล็อก
+                    </button>
+                </div>
+            </div>
+
+            <!-- ขั้นที่ 2: หน้าจอเลือกใช้สูตรโกงเมื่อปลดล็อกด้วย 7777 แล้ว -->
+            <div id="cheat-unlocked-view" class="hidden">
+                <div class="flex items-center justify-between bg-emerald-950/60 border border-emerald-500/40 rounded-xl px-3 py-2 mb-3 text-xs text-emerald-300">
+                    <span><i class="fa-solid fa-lock-open mr-1.5"></i>ปลดล็อกคอนโซลสำเร็จแล้ว!</span>
+                    <button onclick="lockCheatConsole()" class="text-slate-400 hover:text-rose-300 underline">ล็อกอีกครั้ง</button>
+                </div>
+                <p class="text-xs text-slate-300 mb-3">เลือกสูตรโกงด้านล่างหรือพิมพ์ชื่อสูตรเพื่อใช้งานทันที:</p>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="cheat-code-input" placeholder="พิมพ์รหัส เช่น GOLD9999..." onkeydown="if(event.key==='Enter') applyCheatCode()"
+                        class="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white uppercase tracking-wider outline-none">
+                    <button onclick="applyCheatCode()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm transition active:scale-95">
+                        ใช้งาน
+                    </button>
+                </div>
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-2">
+                    <div class="text-amber-300 font-bold mb-1"><i class="fa-solid fa-key mr-1"></i>รายการรหัสที่ใช้งานได้ (คลิกเพื่อใช้งานทันที):</div>
+                    <div onclick="fillCheatCode('GOLD9999')" class="cursor-pointer flex justify-between items-center p-1.5 rounded-lg hover:bg-slate-900 transition">
+                        <code class="text-emerald-400 font-bold">GOLD9999</code>
+                        <span class="text-slate-400">รับ +9,999 Gold ทันที</span>
+                    </div>
+                    <div onclick="fillCheatCode('LEVELUP')" class="cursor-pointer flex justify-between items-center p-1.5 rounded-lg hover:bg-slate-900 transition">
+                        <code class="text-cyan-400 font-bold">LEVELUP</code>
+                        <span class="text-slate-400">เพิ่ม +500 EXP ให้อาชีพปัจจุบัน</span>
+                    </div>
+                    <div onclick="fillCheatCode('MAXEVOLVE')" class="cursor-pointer flex justify-between items-center p-1.5 rounded-lg hover:bg-slate-900 transition">
+                        <code class="text-purple-400 font-bold">MAXEVOLVE</code>
+                        <span class="text-slate-400">ปลดล็อกวิวัฒนาการ Tier III (Lv.6) ทันที</span>
+                    </div>
+                    <div onclick="fillCheatCode('UNLOCKALL')" class="cursor-pointer flex justify-between items-center p-1.5 rounded-lg hover:bg-slate-900 transition">
+                        <code class="text-amber-400 font-bold">UNLOCKALL</code>
+                        <span class="text-slate-400">ปลดล็อกด่านทั้งหมด 10 ด่าน & การ์ดครบทุกใบ</span>
+                    </div>
+                    <div onclick="fillCheatCode('GODHEAL')" class="cursor-pointer flex justify-between items-center p-1.5 rounded-lg hover:bg-slate-900 transition">
+                        <code class="text-rose-400 font-bold">GODHEAL</code>
+                        <span class="text-slate-400">ฟื้นฟู HP เต็ม 100% + เพิ่มโจมตี +20 (ในดันเจี้ยน)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== แถบเมนูด้านบน (TOP NAVBAR - จัดระเบียบใหม่ ไม่ซ้ำซ้อน) ==================== -->
+    <header id="main-top-header" class="hidden w-full bg-slate-950/95 border-b border-purple-900/50 px-3 sm:px-6 py-2.5 sticky top-0 z-30 backdrop-blur-md shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-2.5">
+            <!-- ข้อมูลนักรบ & หลอด EXP -->
+            <div class="flex items-center gap-3">
+                <div id="nav-avatar-box" class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-800 to-indigo-950 flex items-center justify-center border border-purple-400/50 shadow-inner overflow-hidden flex-shrink-0">
+                    <i class="fa-solid fa-dungeon text-amber-300 text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="nav-class-name" class="text-xs sm:text-sm text-white font-bold">สร้างตัวละครของคุณ</span>
+                    </div>
+                    <div id="nav-class-exp-wrap" class="hidden items-center gap-1.5 mt-1">
+                        <span id="nav-class-lv-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold">Lv.1 • Tier I</span>
+                        <div class="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                            <div id="nav-class-exp-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <span id="nav-class-exp-text" class="text-[10px] text-cyan-300 font-medium">0/100</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถบเมนูนำทางหลัก 5 เมนูชัดเจน (ไม่มีปุ่มซ้ำซ้อน) -->
+            <nav id="main-nav-tabs" class="hidden flex items-center gap-1 bg-slate-900/90 p-1 rounded-2xl border border-slate-800 overflow-x-auto max-w-full">
+                <button onclick="switchScreen('dungeonMap')" id="tab-dungeonMap" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-dungeon text-rose-400"></i>
                     <span>ดันเจี้ยน</span>
                 </button>
-                <button onclick="switchScreen('deckBuilder')" id="tab-deckBuilder" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                <button onclick="switchScreen('skillTree')" id="tab-skillTree" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-sitemap text-cyan-400"></i>
+                    <span>สกิลทรี</span>
+                    <span id="nav-sp-badge" class="hidden px-1.5 py-0.2 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black">0</span>
+                </button>
+                <button onclick="switchScreen('deckBuilder')" id="tab-deckBuilder" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-layer-group text-indigo-400"></i>
                     <span>จัดเด็ค</span>
                 </button>
-                <button onclick="switchScreen('cardShop')" id="tab-cardShop" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                <button onclick="switchScreen('cardShop')" id="tab-cardShop" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-store text-amber-400"></i>
                     <span>ร้านค้า</span>
                 </button>
-                <button onclick="switchScreen('compendium')" id="tab-compendium" class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                <button onclick="switchScreen('compendium')" id="tab-compendium" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-book-atlas text-emerald-400"></i>
                     <span>คลังการ์ด</span>
                 </button>
+                <button onclick="switchScreen('charSelect')" id="tab-charSelect" class="nav-tab px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-user-pen text-purple-400"></i>
+                    <span>ตัวละคร</span>
+                </button>
             </nav>
 
-            <!-- เหรียญทอง & ปุ่มเสียง/ปรับแต่งตัวละคร -->
+            <!-- เหรียญทอง & ปุ่มลัดคอนโซลโกง / เสียง / หน้าหลัก -->
             <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1.5 bg-amber-950/60 border border-amber-500/40 px-3 py-1.5 rounded-xl shadow-inner">
+                <div class="flex items-center gap-1.5 bg-amber-950/70 border border-amber-500/40 px-3 py-1.5 rounded-xl shadow-inner">
                     <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
                     <span id="player-gold-display" class="font-bold text-amber-200 text-sm">0</span>
                 </div>
 
-                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-center transition" title="เปิด/ปิดเสียง">
+                <button onclick="openCheatModal()" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-purple-950 text-amber-300 border border-purple-500/40 flex items-center justify-center transition" title="ใส่รหัสโกง (Cheat Code)">
+                    <i class="fa-solid fa-terminal text-xs"></i>
+                </button>
+
+                <button onclick="toggleSound()" id="sound-btn" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center justify-center transition" title="เปิด/ปิดเสียง">
                     <i id="sound-icon" class="fa-solid fa-volume-high text-sm text-emerald-400"></i>
                 </button>
 
-                <button onclick="switchScreen('charSelect')" id="change-char-btn" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition flex items-center gap-1" title="ปรับแต่งตัวละคร / เปลี่ยนอาชีพ">
-                    <i class="fa-solid fa-user-pen text-amber-300"></i>
-                    <span class="hidden md:inline">ตัวละคร</span>
+                <button onclick="switchScreen('titleScreen')" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 flex items-center justify-center transition" title="กลับหน้าเมนูหลัก">
+                    <i class="fa-solid fa-house text-xs"></i>
                 </button>
             </div>
         </div>
@@ -366,24 +468,106 @@
         </div>
     </section>
 
-    <!-- ==================== 2. หน้าจอเลือกดันเจี้ยน (DUNGEON SELECTION) ==================== -->
-    <section id="screen-dungeonMap" class="hidden flex-1 w-full max-w-5xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 bg-slate-900/80 border border-slate-800 p-4 rounded-2xl">
+    <!-- ==================== 2. หน้าจอเลือกดันเจี้ยน (DUNGEON SELECTION - 10 STAGES WITH SEQUENTIAL LOCK) ==================== -->
+    <section id="screen-dungeonMap" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col justify-center">
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 mb-5 bg-slate-900/90 border border-slate-800 p-4 rounded-2xl shadow-lg">
             <div>
                 <h2 class="font-fantasy text-xl sm:text-2xl font-bold text-amber-200 flex items-center gap-2">
-                    <i class="fa-solid fa-dungeon text-rose-500"></i> เลือกดันเจี้ยนออกสำรวจ
+                    <i class="fa-solid fa-dungeon text-rose-500"></i> เลือกด่านดันเจี้ยน (10 ด่านท้าทาย)
                 </h2>
-                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">แต่ละดันเจี้ยนมีแผนที่ 5 ชั้นให้คุณเลือกเส้นทางเอง ทั้งจุดต่อสู้ กองไฟพักผ่อน และเหตุการณ์ลึกลับ!</p>
+                <p class="text-xs sm:text-sm text-slate-400 mt-0.5">ต้องพิชิตบอสของด่านก่อนหน้าในระดับความยากนั้นๆ เพื่อปลดล็อกด่านถัดไป!</p>
             </div>
-            <div class="flex items-center gap-2 bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800 text-xs sm:text-sm">
-                <span class="text-slate-400">เด็คปัจจุบัน:</span>
-                <span id="map-deck-count" class="font-bold text-indigo-400">10 ใบ</span>
-                <button onclick="switchScreen('deckBuilder')" class="ml-2 text-amber-400 hover:underline font-medium">แก้ไขเด็ค</button>
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- ตัวเลือกระดับความยาก (Difficulty Tier) -->
+                <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+                    <span class="text-slate-400 pl-2 pr-1">ความยาก:</span>
+                    <button onclick="setDifficultyMode('normal')" id="diff-btn-normal" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-600 text-white transition">ปกติ (x1.0)</button>
+                    <button onclick="setDifficultyMode('nightmare')" id="diff-btn-nightmare" class="px-2.5 py-1 rounded-lg font-bold text-slate-300 hover:text-white transition">ฝันร้าย (x1.35)</button>
+                    <button onclick="setDifficultyMode('abyss')" id="diff-btn-abyss" class="px-2.5 py-1 rounded-lg font-bold text-slate-300 hover:text-white transition">นรกขุมลึก (x1.75)</button>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs sm:text-sm">
+                    <span class="text-slate-400">เด็คพร้อมรบ:</span>
+                    <span id="map-deck-count" class="font-bold text-indigo-400">10 ใบ</span>
+                </div>
             </div>
         </div>
 
-        <div id="dungeon-stages-container" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+        <div id="dungeon-stages-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4"></div>
     </section>
+
+    <!-- ==================== 2.4 หน้าจอสกิลทรี & พัฒนาขั้นอาชีพ (SKILL TREE & CLASS EVOLUTION) ==================== -->
+    <section id="screen-skillTree" class="hidden flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 flex flex-col gap-5">
+        <!-- แถบสรุปเลเวล EXP การวิวัฒนาการ และแต้ม SP ของอาชีพปัจจุบัน -->
+        <div class="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-purple-950/90 border border-cyan-500/40 rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div id="st-hero-avatar" class="w-16 h-16 rounded-2xl bg-slate-950 border-2 border-amber-400/70 overflow-hidden flex-shrink-0 shadow-lg"></div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 id="st-class-title" class="font-fantasy text-xl sm:text-2xl font-bold text-white">อัศวินเกราะหนัก</h2>
+                        <span id="st-tier-badge" class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-extrabold">ขั้นที่ 1 • Lv.1</span>
+                    </div>
+                    <p id="st-evolution-next-hint" class="text-xs text-slate-300 mt-1">ขั้นถัดไป: ปลดล็อกที่ Lv.3 พร้อมการ์ดประจำขั้นใหม่ 2 ใบ</p>
+                    <div class="w-64 sm:w-80 h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700 mt-2">
+                        <div id="st-exp-bar" class="h-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-purple-400 transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <div id="st-exp-detail" class="text-[11px] text-cyan-300 mt-1 font-medium">EXP: 0 / 100 (เล่นอาชีพนี้บ่อยๆ เพื่อสะสม EXP)</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+                <div class="bg-slate-950/90 border border-cyan-400/50 px-4 py-2.5 rounded-2xl text-center">
+                    <div class="text-[10px] text-cyan-300 uppercase">แต้มสกิลคงเหลือ</div>
+                    <div id="st-sp-count" class="text-xl font-black text-white">0 SP</div>
+                </div>
+
+                <button onclick="askRespecSkillTree()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-rose-950 text-slate-200 hover:text-rose-200 border border-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>รีเซ็ตสกิล (คืน SP ทั้งหมด)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- โซนแสดงวิวัฒนาการอาชีพ 3 ขั้นและการ์ดที่ปลดล็อก -->
+        <div class="bg-slate-900/80 border border-amber-500/30 rounded-3xl p-4 sm:p-5 shadow-xl">
+            <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-dna"></i> เส้นทางวิวัฒนาการอาชีพ 3 ขั้น (Class Evolution & Unlocked Cards)
+            </h3>
+            <div id="evolution-tiers-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- โซนผังสกิลทรี (Skill Tree Nodes + Connecting SVG Lines) -->
+        <div class="bg-slate-900/80 border border-cyan-500/30 rounded-3xl p-4 sm:p-5 shadow-xl relative">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <h3 class="text-sm font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-sitemap"></i> ผังอัพเกรดสกิลติดตัว (Skill Tree - อัพได้หลายขั้น)
+                </h3>
+                <div id="st-stat-summary" class="text-xs text-slate-300 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-slate-800"></div>
+            </div>
+
+            <div id="skill-tree-board" class="relative grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <svg id="skill-tree-svg" class="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- หน้าต่างแจ้งเตือนเวลาเลเวลอัพ / วิวัฒนาการอาชีพ (Level Up & Evolution Modal) -->
+    <div id="levelup-evolution-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 border-2 border-amber-400 rounded-3xl max-w-md w-full p-6 text-center shadow-[0_0_50px_rgba(251,191,36,0.35)]">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-300 flex items-center justify-center text-3xl text-amber-300 mb-3 animate-bounce">
+                <i class="fa-solid fa-angles-up"></i>
+            </div>
+            <span id="evo-modal-subbadge" class="px-3 py-0.5 rounded-full bg-cyan-950 border border-cyan-400/50 text-cyan-200 text-xs font-bold">
+                CLASS PROGRESSION
+            </span>
+            <h3 id="evo-modal-title" class="font-fantasy text-2xl font-black text-amber-300 mt-2 mb-1">เลเวลอัพ!</h3>
+            <p id="evo-modal-desc" class="text-slate-200 text-xs sm:text-sm mb-4 leading-relaxed"></p>
+            <div id="evo-modal-cards" class="grid grid-cols-2 gap-2.5 mb-5 text-left"></div>
+            <button onclick="document.getElementById('levelup-evolution-modal').classList.add('hidden')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg transition active:scale-95">
+                รับทราบ! พร้อมลุยต่อ
+            </button>
+        </div>
+    </div>
 
     <!-- ==================== 2.5 หน้าจอแผนที่สำรวจภายในดันเจี้ยน (BRANCHING DUNGEON NODE MAP) ==================== -->
     <section id="screen-dungeonRunMap" class="hidden flex-1 w-full max-w-4xl mx-auto p-3 sm:p-6 flex flex-col justify-between">
@@ -680,6 +864,7 @@
             </p>
             <div id="result-reward-box" class="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3 mb-6 flex flex-col items-center justify-center gap-1 text-amber-300 font-bold text-base">
                 <div><i class="fa-solid fa-coins mr-1"></i>ได้รับรางวัล +<span id="result-gold-amount">0</span> Gold</div>
+                <div id="result-exp-amount-line" class="text-sm text-cyan-300 font-semibold"><i class="fa-solid fa-angles-up mr-1"></i>ได้รับค่าประสบการณ์ +<span id="result-exp-amount">0</span> EXP</div>
                 <div id="result-bonus-card-text" class="hidden text-xs text-purple-300 font-normal mt-1"></div>
             </div>
             <button onclick="closeBattleResult()" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-base shadow-lg transition active:scale-95">
@@ -955,16 +1140,24 @@
                 darkKnight: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M26 42 Q26 16 50 16 Q74 16 74 42 L70 78 L50 88 L30 78 Z" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.5"/><path d="M32 46 L68 46 L64 56 L36 56 Z" fill="#09080f"/><rect x="38" y="49" width="8" height="3" fill="#f43f5e"/><rect x="54" y="49" width="8" height="3" fill="#f43f5e"/><path d="M50 16 L50 44" stroke="#818cf8" stroke-width="2.5"/></svg>`,
                 gargoyle: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M12 36 Q28 24 38 46 L20 62 Z" fill="#475569" stroke="#94a3b8" stroke-width="2"/><path d="M88 36 Q72 24 62 46 L80 62 Z" fill="#475569" stroke="#94a3b8" stroke-width="2"/><rect x="34" y="32" width="32" height="44" rx="10" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/><circle cx="43" cy="48" r="3.5" fill="#fbbf24"/><circle cx="57" cy="48" r="3.5" fill="#fbbf24"/></svg>`,
                 lich: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M22 84 Q24 22 50 16 Q76 22 78 84 Z" fill="#3b0764" stroke="#c084fc" stroke-width="2.5"/><circle cx="50" cy="46" r="16" fill="#09080f"/><circle cx="44" cy="45" r="3.5" fill="#38bdf8"/><circle cx="56" cy="45" r="3.5" fill="#38bdf8"/><circle cx="50" cy="70" r="9" fill="#a855f7" opacity="0.8"/></svg>`,
-                dragon: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10 30 Q26 12 38 42 L16 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><path d="M90 30 Q74 12 62 42 L84 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><polygon points="34,30 26,12 42,24" fill="#fbbf24"/><polygon points="66,30 74,12 58,24" fill="#fbbf24"/><path d="M30 32 Q50 20 70 32 L66 74 L50 86 L34 74 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="2.5"/><polygon points="38,48 46,52 39,55" fill="#fef08a"/><polygon points="62,48 54,52 61,55" fill="#fef08a"/><path d="M38 68 L44 62 L50 68 L56 62 L62 68" fill="none" stroke="#ffffff" stroke-width="2.5"/></svg>`
+                dragon: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10 30 Q26 12 38 42 L16 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><path d="M90 30 Q74 12 62 42 L84 64 Z" fill="#991b1b" stroke="#f87171" stroke-width="2"/><polygon points="34,30 26,12 42,24" fill="#fbbf24"/><polygon points="66,30 74,12 58,24" fill="#fbbf24"/><path d="M30 32 Q50 20 70 32 L66 74 L50 86 L34 74 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="2.5"/><polygon points="38,48 46,52 39,55" fill="#fef08a"/><polygon points="62,48 54,52 61,55" fill="#fef08a"/><path d="M38 68 L44 62 L50 68 L56 62 L62 68" fill="none" stroke="#ffffff" stroke-width="2.5"/></svg>`,
+                demonLord: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="22,34 14,10 36,24" fill="#7f1d1d" stroke="#f59e0b" stroke-width="2"/><polygon points="78,34 86,10 64,24" fill="#7f1d1d" stroke="#f59e0b" stroke-width="2"/><path d="M24 34 Q50 18 76 34 L72 78 L50 90 L28 78 Z" fill="#18181b" stroke="#ef4444" stroke-width="2.5"/><circle cx="38" cy="48" r="5" fill="#fbbf24"/><circle cx="62" cy="48" r="5" fill="#fbbf24"/><path d="M34 70 Q50 58 66 70" fill="none" stroke="#ef4444" stroke-width="3"/></svg>`,
+                voidTitan: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="36" fill="#090d16" stroke="#a855f7" stroke-width="3" stroke-dasharray="8 4"/><circle cx="50" cy="50" r="20" fill="#3b0764" stroke="#38bdf8" stroke-width="2"/><circle cx="43" cy="48" r="4" fill="#f43f5e"/><circle cx="57" cy="48" r="4" fill="#f43f5e"/><path d="M40 62 Q50 68 60 62" fill="none" stroke="#38bdf8" stroke-width="2.5"/></svg>`
             };
             return svgs[spriteKey] || svgs.skeleton;
         }
 
         /**
          * ============================================================================
-         * 4. ฐานข้อมูลอาชีพตัวละคร (CHARACTER CLASSES)
+         * 4. ฐานข้อมูลอาชีพตัวละคร & ระบบวิวัฒนาการ 3 ระดับ (CLASSES & EVOLUTION TIERS)
          * ============================================================================
          */
+        const EVOLUTION_TIERS = [
+            { tier: 1, roman: 'Tier I', reqLv: 1, label: 'ขั้นที่ 1 (เริ่มต้น)' },
+            { tier: 2, roman: 'Tier II', reqLv: 3, label: 'ขั้นที่ 2 (Lv.3)' },
+            { tier: 3, roman: 'Tier III', reqLv: 6, label: 'ขั้นที่ 3 (Lv.6)' }
+        ];
+
         const CLASSES = {
             knight: {
                 id: 'knight',
@@ -975,7 +1168,17 @@
                 icon: 'fa-shield-halved',
                 badgeColor: 'from-sky-600 to-blue-900',
                 roleDesc: 'แนวหน้าพลังชีวิตสูง เชี่ยวชาญการสร้างเกราะและใช้โล่กระแทกศัตรู',
-                highlights: ['HP 120 หน่วย', 'สร้างเกราะป้องกันหนา', 'โล่กระแทกตามเกราะ'],
+                highlights: ['HP 120 หน่วย', 'สร้างเกราะป้องกันหนา', 'วิวัฒนาการ 3 ขั้น +6 การ์ดใหม่'],
+                evolutionNames: {
+                    1: 'อัศวินเกราะหนัก',
+                    2: 'ผู้พิทักษ์เหล็กไหล (Paladin)',
+                    3: 'ราชันย์เกราะจักรพรรดิ (Sovereign)'
+                },
+                tierCards: {
+                    1: ['knight_slash', 'knight_guard', 'shield_bash', 'iron_wall', 'heavy_strike', 'battle_cry'],
+                    2: ['aegis_smite', 'bastion_oath'],
+                    3: ['juggernaut_slam', 'titan_judgment']
+                },
                 starterDeck: [
                     'knight_slash', 'knight_slash', 'knight_slash',
                     'knight_guard', 'knight_guard', 'knight_guard',
@@ -991,7 +1194,17 @@
                 icon: 'fa-hat-wizard',
                 badgeColor: 'from-purple-600 to-indigo-950',
                 roleDesc: 'จอมขมังเวท ร่ายเวททำลายล้างสูง จั่วการ์ดและเพิ่มมานาได้ต่อเนื่อง',
-                highlights: ['เวททำลายล้างรุนแรง', 'จั่วการ์ด & เพิ่มมานา', 'เกราะน้ำแข็งป้องกัน'],
+                highlights: ['เวททำลายล้างรุนแรง', 'จั่วการ์ด & เพิ่มมานา', 'วิวัฒนาการ 3 ขั้น +6 การ์ดใหม่'],
+                evolutionNames: {
+                    1: 'จอมเวทอาร์เคน',
+                    2: 'มหาปราชญ์แห่งเปลวเพลิง (Archmage)',
+                    3: 'จอมจักรพรรดิแห่งห้วงมิติ (Astral Lord)'
+                },
+                tierCards: {
+                    1: ['arcane_bolt', 'mana_barrier', 'fireball', 'arcane_intellect', 'mana_surge', 'frost_nova'],
+                    2: ['chain_lightning', 'chrono_shift'],
+                    3: ['meteor_storm', 'singularity_beam']
+                },
                 starterDeck: [
                     'arcane_bolt', 'arcane_bolt', 'arcane_bolt',
                     'mana_barrier', 'mana_barrier',
@@ -1007,7 +1220,17 @@
                 icon: 'fa-bow-arrow',
                 badgeColor: 'from-emerald-600 to-teal-950',
                 roleDesc: 'นักล่าผู้ว่องไว คอมโบค่าร่าย 0 โจมตีรัวหลายฮิต อาบยาพิษและหลบหลีก',
-                highlights: ['การ์ด 0 มานาคอมโบ', 'ยิงธนูรัวหลายฮิต', 'ติดพิษ & หลบหลีก'],
+                highlights: ['การ์ด 0 มานาคอมโบ', 'ยิงธนูรัวหลายฮิต', 'วิวัฒนาการ 3 ขั้น +6 การ์ดใหม่'],
+                evolutionNames: {
+                    1: 'นักธนูเงา',
+                    2: 'พรานล่าอสูรเงาจันทร์ (Nightstalker)',
+                    3: 'จอมสังหารแห่งรัตติกาล (Phantom Sovereign)'
+                },
+                tierCards: {
+                    1: ['quick_shot', 'ranger_dodge', 'poison_arrow', 'volley', 'evasion'],
+                    2: ['venom_burst', 'twin_fang_shot'],
+                    3: ['assassinate', 'phantom_storm']
+                },
                 starterDeck: [
                     'quick_shot', 'quick_shot', 'quick_shot', 'quick_shot',
                     'ranger_dodge', 'ranger_dodge',
@@ -1018,7 +1241,7 @@
 
         /**
          * ============================================================================
-         * 5. ฐานข้อมูลการ์ดทั้งหมด (ALL CARDS DATABASE)
+         * 5. ฐานข้อมูลการ์ดทั้งหมด (ALL CARDS DATABASE + EVOLUTION CARDS)
          * ============================================================================
          */
         const CARDS = {
@@ -1029,7 +1252,12 @@
             iron_wall: { id: 'iron_wall', name: 'กำแพงเหล็กไหล', classReq: 'knight', category: 'skill', rarity: 'rare', cost: 2, type: 'block', value: 16, icon: 'fa-fort-awesome', color: 'sky', price: 70, desc: 'ได้รับเกราะป้องกันมหาศาล {val} หน่วย' },
             heavy_strike: { id: 'heavy_strike', name: 'ดาบผ่าปฐพี', classReq: 'knight', category: 'attack', rarity: 'common', cost: 2, type: 'attack', value: 15, icon: 'fa-gavel', color: 'orange', price: 50, desc: 'ฟาดฟันอย่างรุนแรง {val} ดาเมจ' },
             battle_cry: { id: 'battle_cry', name: 'เสียงคำรามนักรบ', classReq: 'knight', category: 'power', rarity: 'rare', cost: 1, type: 'buffAndBlock', value: 2, blockVal: 4, icon: 'fa-bullhorn', color: 'amber', price: 75, desc: 'เพิ่มพลังโจมตีถาวร +2 และรับเกราะ 4 หน่วย' },
-            juggernaut_slam: { id: 'juggernaut_slam', name: 'ราชันย์ไร้พ่าย', classReq: 'knight', category: 'attack', rarity: 'legendary', cost: 3, type: 'juggernaut', value: 22, blockVal: 15, icon: 'fa-crown', color: 'amber', price: 160, desc: 'โจมตี {val} ดาเมจ และรับเกราะป้องกัน 15 หน่วย!' },
+            // การ์ดวิวัฒนาการ Tier II ของอัศวิน
+            aegis_smite: { id: 'aegis_smite', name: 'คมดาบผู้พิทักษ์ (Tier II)', classReq: 'knight', category: 'attack', rarity: 'epic', cost: 1, type: 'juggernaut', value: 12, blockVal: 10, icon: 'fa-shield-halved', color: 'sky', price: 0, desc: 'โจมตี {val} ดาเมจ และรับเกราะ 10 หน่วย' },
+            bastion_oath: { id: 'bastion_oath', name: 'คำสัตย์ป้อมปราการ (Tier II)', classReq: 'knight', category: 'power', rarity: 'epic', cost: 1, type: 'buffAndBlock', value: 3, blockVal: 12, icon: 'fa-chess-rook', color: 'amber', price: 0, desc: 'เพิ่มพลังโจมตี +3 และรับเกราะ 12 หน่วย' },
+            // การ์ดวิวัฒนาการ Tier III ของอัศวิน
+            juggernaut_slam: { id: 'juggernaut_slam', name: 'ราชันย์ไร้พ่าย (Tier III)', classReq: 'knight', category: 'attack', rarity: 'legendary', cost: 3, type: 'juggernaut', value: 24, blockVal: 18, icon: 'fa-crown', color: 'amber', price: 160, desc: 'โจมตี {val} ดาเมจ และรับเกราะป้องกัน 18 หน่วย!' },
+            titan_judgment: { id: 'titan_judgment', name: 'พิพากษาไททัน (Tier III)', classReq: 'knight', category: 'attack', rarity: 'legendary', cost: 2, type: 'shieldBash', value: 0, bonusFlat: 15, icon: 'fa-bolt-lightning', color: 'yellow', price: 0, desc: 'สร้างดาเมจเท่ากับ <span class="text-sky-300 font-bold">เกราะที่มี + 15</span>!' },
 
             // --- จอมเวท (Mage) ---
             arcane_bolt: { id: 'arcane_bolt', name: 'ศรเวทมนตร์', classReq: 'mage', category: 'attack', rarity: 'common', cost: 1, type: 'attack', value: 8, icon: 'fa-wand-magic-sparkles', color: 'purple', price: 0, desc: 'ยิงพลังเวทสร้างความเสียหาย {val} หน่วย' },
@@ -1038,7 +1266,12 @@
             arcane_intellect: { id: 'arcane_intellect', name: 'ปัญญาแห่งอาร์เคน', classReq: 'mage', category: 'skill', rarity: 'rare', cost: 1, type: 'draw', value: 3, icon: 'fa-book-open', color: 'purple', price: 75, desc: 'จั่วการ์ดเพิ่มทันที {val} ใบ' },
             mana_surge: { id: 'mana_surge', name: 'กระแสมานาคลั่ง', classReq: 'mage', category: 'skill', rarity: 'rare', cost: 0, type: 'energy', value: 2, icon: 'fa-bolt', color: 'amber', price: 85, desc: 'ได้รับมานาเพิ่มทันที +{val} หน่วยในเทิร์นนี้' },
             frost_nova: { id: 'frost_nova', name: 'โนวาเยือกแข็ง', classReq: 'mage', category: 'attack', rarity: 'epic', cost: 1, type: 'frost', value: 6, blockVal: 8, icon: 'fa-snowflake', color: 'sky', price: 110, desc: 'โจมตี {val} ดาเมจ และสร้างเกราะน้ำแข็ง 8 หน่วย' },
-            meteor_storm: { id: 'meteor_storm', name: 'มหาเวทอุกกาบาต', classReq: 'mage', category: 'attack', rarity: 'legendary', cost: 3, type: 'attack', value: 34, icon: 'fa-meteor', color: 'rose', price: 170, desc: 'เรียกอุกกาบาตถล่มสร้างความเสียหาย {val} หน่วย!' },
+            // การ์ดวิวัฒนาการ Tier II ของจอมเวท
+            chain_lightning: { id: 'chain_lightning', name: 'สายฟ้าลูกโซ่ (Tier II)', classReq: 'mage', category: 'attack', rarity: 'epic', cost: 2, type: 'multiAttack', value: 8, hits: 3, icon: 'fa-bolt', color: 'sky', price: 0, desc: 'ฟาดสายฟ้า 3 ครั้ง ครั้งละ {val} ดาเมจ' },
+            chrono_shift: { id: 'chrono_shift', name: 'บิดผันกาลเวลา (Tier II)', classReq: 'mage', category: 'skill', rarity: 'epic', cost: 0, type: 'energyAndDraw', value: 2, drawVal: 2, icon: 'fa-hourglass-half', color: 'purple', price: 0, desc: 'รับมานา +2 และจั่วการ์ดเพิ่ม 2 ใบ (0 มานา!)' },
+            // การ์ดวิวัฒนาการ Tier III ของจอมเวท
+            meteor_storm: { id: 'meteor_storm', name: 'มหาเวทอุกกาบาต (Tier III)', classReq: 'mage', category: 'attack', rarity: 'legendary', cost: 3, type: 'attack', value: 36, icon: 'fa-meteor', color: 'rose', price: 170, desc: 'เรียกอุกกาบาตถล่มสร้างความเสียหาย {val} หน่วย!' },
+            singularity_beam: { id: 'singularity_beam', name: 'ลำแสงหลุมดำ (Tier III)', classReq: 'mage', category: 'attack', rarity: 'legendary', cost: 2, type: 'lifesteal', value: 24, icon: 'fa-atom', color: 'purple', price: 0, desc: 'ดูดกลืนพลัง {val} ดาเมจ และฟื้นฟู HP เท่ากับดาเมจ!' },
 
             // --- นักธนู (Ranger) ---
             quick_shot: { id: 'quick_shot', name: 'ยิงเร็ว', classReq: 'ranger', category: 'attack', rarity: 'common', cost: 0, type: 'attack', value: 4, icon: 'fa-location-arrow', color: 'emerald', price: 0, desc: 'ยิงธนูอย่างรวดเร็ว {val} ดาเมจ (ค่าร่าย 0!)' },
@@ -1046,7 +1279,12 @@
             poison_arrow: { id: 'poison_arrow', name: 'ศรอาบพิษงู', classReq: 'ranger', category: 'attack', rarity: 'rare', cost: 1, type: 'poison', value: 4, poisonVal: 5, icon: 'fa-skull-crossbones', color: 'emerald', price: 70, desc: 'โจมตี {val} ดาเมจ และติด <span class="text-emerald-300 font-bold">พิษ 5 หน่วย</span>' },
             volley: { id: 'volley', name: 'ห่าฝนลูกธนู', classReq: 'ranger', category: 'attack', rarity: 'epic', cost: 2, type: 'multiAttack', value: 5, hits: 3, icon: 'fa-arrows-down-to-line', color: 'orange', price: 105, desc: 'ยิงธนูต่อเนื่อง 3 ครั้ง ครั้งละ {val} ดาเมจ' },
             evasion: { id: 'evasion', name: 'ร่างเงาลวงตา', classReq: 'ranger', category: 'power', rarity: 'epic', cost: 1, type: 'evasion', value: 1, icon: 'fa-ghost', color: 'purple', price: 115, desc: 'ได้รับสถานะ <span class="text-purple-300 font-bold">หลบหลีก 1 ครั้ง</span>' },
-            assassinate: { id: 'assassinate', name: 'สังหารในเงามืด', classReq: 'ranger', category: 'attack', rarity: 'legendary', cost: 2, type: 'multiAttack', value: 8, hits: 3, icon: 'fa-khanda', color: 'rose', price: 165, desc: 'จู่โจมจุดตาย 3 ครั้งรวด ครั้งละ {val} ดาเมจ!' },
+            // การ์ดวิวัฒนาการ Tier II ของนักธนู
+            venom_burst: { id: 'venom_burst', name: 'ระเบิดพิษมรณะ (Tier II)', classReq: 'ranger', category: 'attack', rarity: 'epic', cost: 1, type: 'poison', value: 7, poisonVal: 9, icon: 'fa-flask-vial', color: 'emerald', price: 0, desc: 'โจมตี {val} ดาเมจ และติดพิษรุนแรง 9 หน่วย!' },
+            twin_fang_shot: { id: 'twin_fang_shot', name: 'ศรเขี้ยวคู่เงาจันทร์ (Tier II)', classReq: 'ranger', category: 'attack', rarity: 'epic', cost: 1, type: 'multiAttack', value: 9, hits: 2, icon: 'fa-crosshairs', color: 'teal', price: 0, desc: 'ยิงธนู 2 นัดแม่นยำ ครั้งละ {val} ดาเมจ' },
+            // การ์ดวิวัฒนาการ Tier III ของนักธนู
+            assassinate: { id: 'assassinate', name: 'สังหารในเงามืด (Tier III)', classReq: 'ranger', category: 'attack', rarity: 'legendary', cost: 2, type: 'multiAttack', value: 10, hits: 3, icon: 'fa-khanda', color: 'rose', price: 165, desc: 'จู่โจมจุดตาย 3 ครั้งรวด ครั้งละ {val} ดาเมจ!' },
+            phantom_storm: { id: 'phantom_storm', name: 'พายุเงาพิฆาต (Tier III)', classReq: 'ranger', category: 'attack', rarity: 'legendary', cost: 2, type: 'poison', value: 16, poisonVal: 12, icon: 'fa-tornado', color: 'purple', price: 0, desc: 'โจมตี {val} ดาเมจ พร้อมติดพิษ 12 หน่วยและหลบหลีก +1' },
 
             // --- การ์ดกลาง (Neutral) ---
             healing_potion: { id: 'healing_potion', name: 'น้ำยาฟื้นพลังชั้นดี', classReq: 'neutral', category: 'skill', rarity: 'common', cost: 1, type: 'heal', value: 14, icon: 'fa-flask', color: 'emerald', price: 55, desc: 'ฟื้นฟูพลังชีวิต (HP) {val} หน่วย' },
@@ -1057,78 +1295,331 @@
 
         /**
          * ============================================================================
-         * 6. ฐานข้อมูลดันเจี้ยนและศัตรูประจำแต่ละชั้น (DUNGEONS)
+         * 5.5 ระบบ SKILL TREE รายอาชีพ (BRANCHING STAT NODES)
+         * ============================================================================
+         */
+        const SKILL_TREE_NODES = [
+            { id: 'vitality', col: 0, name: 'พลังชีวิตจักรพรรดิ', statKey: 'maxHp', perRank: 15, maxRank: 5, icon: 'fa-heart-pulse', color: 'rose', desc: 'เพิ่ม HP สูงสุด +{val} หน่วยต่อขั้น' },
+            { id: 'might', col: 1, name: 'คมดาบแห่งสงคราม', statKey: 'attackPower', perRank: 2, maxRank: 5, icon: 'fa-sword', color: 'amber', desc: 'เพิ่มพลังโจมตีพื้นฐาน +{val} ต่อขั้น' },
+            { id: 'aegis', col: 2, name: 'เกราะศิลาคุ้มกัน', statKey: 'startBlock', perRank: 4, maxRank: 5, icon: 'fa-shield-halved', color: 'sky', desc: 'เริ่มการต่อสู้พร้อมเกราะ +{val} หน่วยต่อขั้น' },
+            { id: 'swiftness', col: 0, reqId: 'vitality', name: 'ว่องไวปานสายลม', statKey: 'bonusDraw', perRank: 1, maxRank: 2, icon: 'fa-wind', color: 'emerald', desc: 'จั่วการ์ดเพิ่มตอนเริ่มเทิร์น 1 +{val} ใบต่อขั้น' },
+            { id: 'mana_flow', col: 1, reqId: 'might', name: 'กระแสเวทไหลลื่น', statKey: 'bonusStartEnergy', perRank: 1, maxRank: 2, icon: 'fa-bolt', color: 'purple', desc: 'เริ่มเทิร์น 1 มีมานาเพิ่ม +{val} หน่วยต่อขั้น' },
+            { id: 'lethal_edge', col: 2, reqId: 'aegis', name: 'จุดตายสังหาร', statKey: 'poisonOnStart', perRank: 3, maxRank: 3, icon: 'fa-skull-crossbones', color: 'orange', desc: 'เริ่มต่อสู้ติดพิษศัตรู +{val} หน่วยต่อขั้น' }
+        ];
+
+        function getClassSkillBonuses(classId) {
+            const ranks = userData.skillRanks?.[classId] || {};
+            const bonuses = {
+                maxHp: 0,
+                attackPower: 0,
+                startBlock: 0,
+                bonusDraw: 0,
+                bonusStartEnergy: 0,
+                poisonOnStart: 0
+            };
+            SKILL_TREE_NODES.forEach(node => {
+                const r = ranks[node.id] || 0;
+                bonuses[node.statKey] += r * node.perRank;
+            });
+            return bonuses;
+        }
+
+        function getClassLevelInfo(classId) {
+            const prog = userData.classProgress?.[classId] || { exp: 0, level: 1, skillPoints: 0 };
+            let lv = prog.level || 1;
+            let exp = prog.exp || 0;
+            const reqForNext = (l) => 100 + (l - 1) * 45;
+            while (exp >= reqForNext(lv)) {
+                exp -= reqForNext(lv);
+                lv += 1;
+            }
+            let tier = 1;
+            if (lv >= 6) tier = 3;
+            else if (lv >= 3) tier = 2;
+
+            return {
+                level: lv,
+                exp: exp,
+                neededExp: reqForNext(lv),
+                tier: tier,
+                tierRoman: tier === 3 ? 'Tier III' : (tier === 2 ? 'Tier II' : 'Tier I'),
+                titleName: CLASSES[classId].evolutionNames[tier],
+                skillPoints: prog.skillPoints || 0
+            };
+        }
+
+        function grantClassExp(classId, amount) {
+            if (!userData.classProgress[classId]) {
+                userData.classProgress[classId] = { exp: 0, level: 1, skillPoints: 0 };
+            }
+            const prog = userData.classProgress[classId];
+            const oldInfo = getClassLevelInfo(classId);
+
+            prog.exp += amount;
+            let newLv = prog.level;
+            const reqForNext = (l) => 100 + (l - 1) * 45;
+
+            let levelsGained = 0;
+            while (prog.exp >= reqForNext(newLv)) {
+                prog.exp -= reqForNext(newLv);
+                newLv += 1;
+                levelsGained += 1;
+            }
+
+            prog.level = newLv;
+            prog.skillPoints = (prog.skillPoints || 0) + levelsGained;
+
+            const newInfo = getClassLevelInfo(classId);
+            const newlyUnlockedCards = [];
+
+            // ปลดล็อกการ์ดวิวัฒนาการเมื่อถึงเกณฑ์ Tier II (Lv.3) หรือ Tier III (Lv.6)
+            if (levelsGained > 0 && newInfo.tier > oldInfo.tier) {
+                for (let t = oldInfo.tier + 1; t <= newInfo.tier; t++) {
+                    const tierCardIds = CLASSES[classId].tierCards[t] || [];
+                    tierCardIds.forEach(cId => {
+                        if (!userData.collection[cId]) {
+                            userData.collection[cId] = 1;
+                            if (!userData.decks[classId].includes(cId) && userData.decks[classId].length < 15) {
+                                userData.decks[classId].push(cId);
+                            }
+                            newlyUnlockedCards.push(CARDS[cId]);
+                        }
+                    });
+                }
+            }
+
+            saveGameData();
+
+            if (levelsGained > 0) {
+                openLevelUpEvolutionModal(classId, oldInfo, newInfo, newlyUnlockedCards);
+            }
+        }
+
+        function openLevelUpEvolutionModal(classId, oldInfo, newInfo, unlockedCards) {
+            const modal = document.getElementById('levelup-evolution-modal');
+            const evolved = newInfo.tier > oldInfo.tier;
+
+            document.getElementById('evo-modal-subbadge').textContent = evolved
+                ? `✨ วิวัฒนาการสู่อาชีพขั้นที่ ${newInfo.tier} (${newInfo.tierRoman}) ✨`
+                : `LEVEL UP • ได้รับ +${newInfo.level - oldInfo.level} แต้มสกิล (SP)`;
+
+            document.getElementById('evo-modal-title').textContent = evolved
+                ? `วิวัฒนาการเป็น "${newInfo.titleName}"!`
+                : `เลเวลอัพเป็น Lv.${newInfo.level}!`;
+
+            document.getElementById('evo-modal-desc').textContent = evolved
+                ? `สายอาชีพ ${CLASSES[classId].name} พัฒนาสู่ขั้นที่ ${newInfo.tier} พร้อมได้รับแต้มสกิลและปลดล็อกการ์ดระดับสูงเข้าคลัง!`
+                : `คุณได้รับแต้มสกิล (SP) สำหรับนำไปอัพเกรดสกิลทรีในหน้า "สกิลทรี" ได้เลย!`;
+
+            const cardsBox = document.getElementById('evo-modal-cards');
+            cardsBox.innerHTML = '';
+            if (unlockedCards.length > 0) {
+                unlockedCards.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = `game-card rarity-${c.rarity} rounded-2xl border-2 p-2.5`;
+                    div.innerHTML = `
+                        <div class="text-[10px] text-amber-300 font-bold uppercase">${c.rarity} • ${c.cost} มานา</div>
+                        <div class="text-xs font-bold text-white truncate mt-0.5">${c.name}</div>
+                        <p class="text-[10px] text-slate-300 mt-1 leading-tight">${c.desc.replace('{val}', c.value)}</p>
+                    `;
+                    cardsBox.appendChild(div);
+                });
+            } else {
+                cardsBox.innerHTML = `
+                    <div class="col-span-2 bg-slate-950/80 border border-cyan-500/40 rounded-2xl p-3 text-center text-xs text-cyan-200">
+                        ได้รับแต้มอัพสกิล <strong>+${newInfo.level - oldInfo.level} SP</strong> และสะสม EXP ต่อเนื่องเพื่อวิวัฒนาการที่ Lv.3 และ Lv.6!
+                    </div>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * 6. ฐานข้อมูลดันเจี้ยน 10 ด่าน & ศัตรูประจำแต่ละชั้น (10 ESCALATING DUNGEONS)
          * ============================================================================
          */
         const DUNGEONS = [
             {
                 id: 'forest',
                 floor: 1,
-                name: 'ชั้นที่ 1: ป่าต้องสาป',
-                difficulty: 'ระดับง่าย (เริ่มต้น)',
+                name: 'ด่าน 1: ป่าต้องสาป',
+                difficulty: 'Lv.1+ (ง่าย)',
                 diffColor: 'text-emerald-400',
                 goldReward: 80,
+                expReward: 65,
                 icon: 'fa-trees',
                 bgGradient: 'from-emerald-950/60 to-slate-900',
-                desc: 'ป่าทึบที่เต็มไปด้วยวิญญาณเร่ร่อน มีจุดกองไฟพักผ่อนและศาลเจ้าลึกลับให้เลือกสำรวจ',
+                desc: 'ป่าทึบเริ่มต้นเส้นทางแห่งเงา',
                 normalEnemies: [
                     { name: 'สไลม์พิษแห่งพงไพร', maxHp: 32, gold: 18, sprite: 'slime', moves: [{ type: 'attack', value: 6, text: 'พ่นกรด 6 ดาเมจ', icon: 'fa-droplet', color: 'text-rose-400' }, { type: 'defend', value: 6, text: 'พองตัวป้องกัน 6', icon: 'fa-shield', color: 'text-sky-400' }] },
                     { name: 'หมาป่าเงาจันทร์', maxHp: 36, gold: 20, sprite: 'wolf', moves: [{ type: 'attack', value: 8, text: 'ขย้ำ 8 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'buff', value: 2, text: 'หอนคำราม (+2 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] }
                 ],
-                eliteEnemy: {
-                    name: 'พฤกษาปีศาจโบราณ (ELITE)', maxHp: 56, gold: 45, sprite: 'treant',
-                    moves: [{ type: 'defend', value: 10, text: 'เปลือกไม้แข็ง 10', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'ฟาดรากไม้ 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'heal', value: 8, text: 'ดูดซับพลัง +8 HP', icon: 'fa-heart', color: 'text-emerald-400' }]
-                },
-                bossEnemy: {
-                    name: 'ราชันย์โครงกระดูก (BOSS)', maxHp: 68, gold: 80, sprite: 'skeleton',
-                    moves: [{ type: 'attack', value: 10, text: 'ฟันดาบต้องสาป 10 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 10, text: 'เกราะกระดูก 10 หน่วย', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 14, text: 'ท่าไม้ตายผ่าวิญญาณ 14 ดาเมจ!', icon: 'fa-skull-crossbones', color: 'text-rose-500' }]
-                }
+                eliteEnemy: { name: 'พฤกษาปีศาจโบราณ (ELITE)', maxHp: 56, gold: 45, sprite: 'treant', moves: [{ type: 'defend', value: 10, text: 'เปลือกไม้แข็ง 10', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'ฟาดรากไม้ 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] },
+                bossEnemy: { name: 'ราชันย์โครงกระดูก (BOSS)', maxHp: 68, gold: 80, sprite: 'skeleton', moves: [{ type: 'attack', value: 10, text: 'ฟันดาบ 10 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 10, text: 'เกราะกระดูก 10', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 14, text: 'ผ่าวิญญาณ 14 ดาเมจ!', icon: 'fa-skull-crossbones', color: 'text-rose-500' }] }
             },
             {
                 id: 'catacombs',
                 floor: 2,
-                name: 'ชั้นที่ 2: สุสานโบราณ',
-                difficulty: 'ระดับปานกลาง',
-                diffColor: 'text-amber-400',
-                goldReward: 140,
+                name: 'ด่าน 2: สุสานโบราณ',
+                difficulty: 'Lv.1+ (ทั่วไป)',
+                diffColor: 'text-lime-400',
+                goldReward: 110,
+                expReward: 85,
                 icon: 'fa-monument',
                 bgGradient: 'from-indigo-950/60 to-slate-900',
-                desc: 'สุสานใต้ดินสุดซับซ้อน วางแผนเส้นทางให้ดีเพื่อหลบศัตรูอีลิทหรือบุกฝ่าเพื่อชิงการ์ดระดับแรร์!',
+                desc: 'สุสานใต้ดินที่มีอัศวินเกราะทมิฬเฝ้ารักษา',
                 normalEnemies: [
-                    { name: 'อัศวินเกราะทมิฬ', maxHp: 52, gold: 28, sprite: 'darkKnight', moves: [{ type: 'defend', value: 10, text: 'เสริมเกราะเหล็ก 10', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'พุ่งชน 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] },
-                    { name: 'การ์กอยล์หินศิลา', maxHp: 48, gold: 28, sprite: 'gargoyle', moves: [{ type: 'attack', value: 11, text: 'กรงเล็บหิน 11 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 12, text: 'กลายร่างเป็นหิน 12', icon: 'fa-shield', color: 'text-sky-400' }] }
+                    { name: 'อัศวินเกราะทมิฬ', maxHp: 50, gold: 26, sprite: 'darkKnight', moves: [{ type: 'defend', value: 10, text: 'เสริมเกราะ 10', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 11, text: 'พุ่งชน 11 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] },
+                    { name: 'การ์กอยล์หินศิลา', maxHp: 46, gold: 25, sprite: 'gargoyle', moves: [{ type: 'attack', value: 10, text: 'กรงเล็บหิน 10 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 11, text: 'เกราะหิน 11', icon: 'fa-shield', color: 'text-sky-400' }] }
                 ],
-                eliteEnemy: {
-                    name: 'ผู้คุมวิญญาณมรณะ (ELITE)', maxHp: 78, gold: 65, sprite: 'lich',
-                    moves: [{ type: 'attack', value: 14, text: 'เคียวเกี่ยววิญญาณ 14 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'buff', value: 3, text: 'ดูดกลืนความมืด (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }]
-                },
-                bossEnemy: {
-                    name: 'จอมเวทเนโครแมนเซอร์ (BOSS)', maxHp: 98, gold: 140, sprite: 'lich',
-                    moves: [{ type: 'attack', value: 13, text: 'ยิงศรความมืด 13 ดาเมจ', icon: 'fa-wand-sparkles', color: 'text-purple-400' }, { type: 'heal', value: 14, text: 'ดูดวิญญาณฟื้นฟู 14 HP', icon: 'fa-heart', color: 'text-emerald-400' }, { type: 'attack', value: 19, text: 'ร่ายเวทระเบิด 19 ดาเมจ!', icon: 'fa-meteor', color: 'text-rose-500' }]
-                }
+                eliteEnemy: { name: 'ผู้คุมวิญญาณมรณะ (ELITE)', maxHp: 74, gold: 58, sprite: 'lich', moves: [{ type: 'attack', value: 13, text: 'เคียวมรณะ 13 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'buff', value: 3, text: 'คำสาปมืด (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] },
+                bossEnemy: { name: 'จอมเวทเนโครแมนเซอร์ (BOSS)', maxHp: 92, gold: 110, sprite: 'lich', moves: [{ type: 'attack', value: 13, text: 'ศรความมืด 13 ดาเมจ', icon: 'fa-wand-sparkles', color: 'text-purple-400' }, { type: 'heal', value: 12, text: 'ดูดวิญญาณ +12 HP', icon: 'fa-heart', color: 'text-emerald-400' }, { type: 'attack', value: 18, text: 'ระเบิดวิญญาณ 18 ดาเมจ!', icon: 'fa-meteor', color: 'text-rose-500' }] }
             },
             {
-                id: 'dragonLair',
+                id: 'swamp',
                 floor: 3,
-                name: 'ชั้นที่ 3: รังมังกรบรรพกาล',
-                difficulty: 'ระดับยาก (BOSS)',
-                diffColor: 'text-rose-400',
-                goldReward: 250,
-                icon: 'fa-dragon',
-                bgGradient: 'from-rose-950/60 to-slate-900',
-                desc: 'จุดสูงสุดของหอคอยแห่งเงามืด เผชิญหน้ากับราชันย์มังกรเงา รางวัลมหาศาลรอผู้กล้าอยู่!',
+                name: 'ด่าน 3: บึงหมอกพิษ',
+                difficulty: 'Lv.2+ (ปานกลาง)',
+                diffColor: 'text-teal-300',
+                goldReward: 135,
+                expReward: 105,
+                icon: 'fa-water',
+                bgGradient: 'from-teal-950/60 to-slate-900',
+                desc: 'หมอกพิษหนาแน่นและอสูรกายกลายพันธุ์',
                 normalEnemies: [
-                    { name: 'ลูกมังกรเพลิง', maxHp: 68, gold: 40, sprite: 'dragon', moves: [{ type: 'attack', value: 15, text: 'พ่นลูกไฟ 15 ดาเมจ', icon: 'fa-fire', color: 'text-orange-400' }, { type: 'buff', value: 3, text: 'เร่งเปลวไฟ (+3 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] },
-                    { name: 'องครักษ์มังกรคลั่ง', maxHp: 74, gold: 42, sprite: 'darkKnight', moves: [{ type: 'attack', value: 16, text: 'ฟาดหอกเพลิง 16 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 14, text: 'โล่เกล็ดมังกร 14', icon: 'fa-shield', color: 'text-sky-400' }] }
+                    { name: 'อสรพิษหมอกดำ', maxHp: 58, gold: 30, sprite: 'wolf', moves: [{ type: 'attack', value: 13, text: 'กัดพิษ 13 ดาเมจ', icon: 'fa-skull-crossbones', color: 'text-emerald-400' }, { type: 'buff', value: 3, text: 'ฉีดพิษเพิ่ม (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] },
+                    { name: 'โคลนดูดวิญญาณ', maxHp: 64, gold: 32, sprite: 'slime', moves: [{ type: 'defend', value: 14, text: 'เกราะโคลน 14', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 12, text: 'กระแทกโคลน 12 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] }
                 ],
-                eliteEnemy: {
-                    name: 'ไฮดราสามเศียร (ELITE)', maxHp: 105, gold: 95, sprite: 'treant',
-                    moves: [{ type: 'attack', value: 18, text: 'กัดสามหัว 18 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'heal', value: 16, text: 'งอกหัวใหม่ฟื้นฟู 16 HP', icon: 'fa-heart', color: 'text-emerald-400' }]
-                },
-                bossEnemy: {
-                    name: 'ราชันย์มังกรเงา (BOSS)', maxHp: 145, gold: 250, sprite: 'dragon',
-                    moves: [{ type: 'attack', value: 17, text: 'กรงเล็บมังกร 17 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 18, text: 'เกล็ดมังกรป้องกัน 18', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'buff', value: 3, text: 'คำรามกึกก้อง (+3 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }, { type: 'attack', value: 26, text: 'พ่นไฟบรรลัยกัลป์ 26 ดาเมจ!', icon: 'fa-dragon', color: 'text-red-500' }]
-                }
+                eliteEnemy: { name: 'อสูรบึงยักษ์ (ELITE)', maxHp: 88, gold: 68, sprite: 'treant', moves: [{ type: 'attack', value: 16, text: 'ฟาดแขนยักษ์ 16 ดาเมจ', icon: 'fa-gavel', color: 'text-rose-400' }, { type: 'heal', value: 14, text: 'ฟื้นฟูบึง +14 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'ราชินีงูพิษแห่งบึง (BOSS)', maxHp: 112, gold: 135, sprite: 'gargoyle', moves: [{ type: 'attack', value: 16, text: 'รัดสังหาร 16 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'buff', value: 4, text: 'พิษรุนแรง (+4 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }, { type: 'attack', value: 22, text: 'พายุพิษมรณะ 22 ดาเมจ!', icon: 'fa-biohazard', color: 'text-rose-500' }] }
+            },
+            {
+                id: 'ruins',
+                floor: 4,
+                name: 'ด่าน 4: ซากวิหารต้องคำสาป',
+                difficulty: 'Lv.2+ (ปานกลาง)',
+                diffColor: 'text-cyan-300',
+                goldReward: 165,
+                expReward: 125,
+                icon: 'fa-gopuram',
+                bgGradient: 'from-cyan-950/60 to-slate-900',
+                desc: 'รูปปั้นผู้พิทักษ์โบราณที่ตื่นขึ้นจากนิทรา',
+                normalEnemies: [
+                    { name: 'ผู้พิทักษ์ศิลา', maxHp: 72, gold: 36, sprite: 'gargoyle', moves: [{ type: 'defend', value: 16, text: 'โล่ศิลา 16', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 15, text: 'ทุบศิลา 15 ดาเมจ', icon: 'fa-gavel', color: 'text-rose-400' }] },
+                    { name: 'วิญญาณนักรบวิหาร', maxHp: 68, gold: 35, sprite: 'skeleton', moves: [{ type: 'attack', value: 17, text: 'แทงหอกแสงมืด 17 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'buff', value: 3, text: 'พลังวิหาร (+3 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] }
+                ],
+                eliteEnemy: { name: 'โกเลมอัคคีวิหาร (ELITE)', maxHp: 102, gold: 78, sprite: 'darkKnight', moves: [{ type: 'defend', value: 18, text: 'เกราะเพลิง 18', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 19, text: 'หมัดอัคคี 19 ดาเมจ', icon: 'fa-fire', color: 'text-rose-400' }] },
+                bossEnemy: { name: 'มหาปุโรหิตแห่งเงา (BOSS)', maxHp: 130, gold: 165, sprite: 'lich', moves: [{ type: 'attack', value: 18, text: 'คำสาปวิหาร 18 ดาเมจ', icon: 'fa-wand-sparkles', color: 'text-purple-400' }, { type: 'defend', value: 16, text: 'บาเรียศักดิ์สิทธิ์ 16', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 25, text: 'พิพากษาเงา 25 ดาเมจ!', icon: 'fa-bolt', color: 'text-rose-500' }] }
+            },
+            {
+                id: 'iron_citadel',
+                floor: 5,
+                name: 'ด่าน 5: ป้อมปราการเหล็กกล้า',
+                difficulty: 'Lv.3+ (ยาก)',
+                diffColor: 'text-amber-400',
+                goldReward: 195,
+                expReward: 150,
+                icon: 'fa-fort-awesome',
+                bgGradient: 'from-slate-800/80 to-slate-950',
+                desc: 'กองทัพเกราะเหล็กที่แข็งแกร่ง เหมาะทดสอบพลังขั้น Tier II',
+                normalEnemies: [
+                    { name: 'ทหารยามเกราะหนัก', maxHp: 82, gold: 42, sprite: 'darkKnight', moves: [{ type: 'defend', value: 18, text: 'ตั้งโล่เหล็ก 18', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 18, text: 'ฟันดาบใหญ่ 18 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }] },
+                    { name: 'เครื่องจักรสงคราม', maxHp: 88, gold: 44, sprite: 'gargoyle', moves: [{ type: 'attack', value: 20, text: 'ยิงลูกเหล็ก 20 ดาเมจ', icon: 'fa-burst', color: 'text-rose-400' }, { type: 'buff', value: 4, text: 'โอเวอร์ไดรฟ์ (+4 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] }
+                ],
+                eliteEnemy: { name: 'แม่ทัพเหล็กทมิฬ (ELITE)', maxHp: 118, gold: 90, sprite: 'darkKnight', moves: [{ type: 'attack', value: 22, text: 'ผ่าป้อมปราการ 22 ดาเมจ', icon: 'fa-gavel', color: 'text-rose-400' }, { type: 'defend', value: 20, text: 'เกราะจักรกล 20', icon: 'fa-shield', color: 'text-sky-400' }] },
+                bossEnemy: { name: 'ผู้บัญชาการเหล็กไหล (BOSS)', maxHp: 150, gold: 195, sprite: 'darkKnight', moves: [{ type: 'attack', value: 21, text: 'ดาบยักษ์ฟาด 21 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 22, text: 'ป้อมปราการเหล็ก 22', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'attack', value: 28, text: 'พายุเหล็กกล้า 28 ดาเมจ!', icon: 'fa-skull-crossbones', color: 'text-rose-500' }] }
+            },
+            {
+                id: 'volcano_core',
+                floor: 6,
+                name: 'ด่าน 6: แกนกลางภูเขาไฟ',
+                difficulty: 'Lv.4+ (ยาก)',
+                diffColor: 'text-orange-400',
+                goldReward: 225,
+                expReward: 175,
+                icon: 'fa-volcano',
+                bgGradient: 'from-orange-950/70 to-slate-950',
+                desc: 'ลาวาเดือดพล่านและมังกรเพลิงผู้ดุร้าย',
+                normalEnemies: [
+                    { name: 'ธาตุไฟลาวา', maxHp: 94, gold: 48, sprite: 'slime', moves: [{ type: 'attack', value: 21, text: 'พ่นลาวา 21 ดาเมจ', icon: 'fa-fire', color: 'text-orange-400' }, { type: 'buff', value: 4, text: 'อุณหภูมิพุ่ง (+4 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] },
+                    { name: 'หมาล่าเพลิงนรก', maxHp: 90, gold: 46, sprite: 'wolf', moves: [{ type: 'attack', value: 22, text: 'เขี้ยวเพลิง 22 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 16, text: 'เกราะถ่านหิน 16', icon: 'fa-shield', color: 'text-sky-400' }] }
+                ],
+                eliteEnemy: { name: 'อสูรแม็กมาคลั่ง (ELITE)', maxHp: 132, gold: 105, sprite: 'dragon', moves: [{ type: 'attack', value: 25, text: 'ระเบิดแม็กมา 25 ดาเมจ', icon: 'fa-meteor', color: 'text-rose-400' }, { type: 'heal', value: 18, text: 'ดูดซับความร้อน +18 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'ราชันย์อสูรเพลิง (BOSS)', maxHp: 172, gold: 225, sprite: 'dragon', moves: [{ type: 'attack', value: 24, text: 'กรงเล็บเพลิง 24 ดาเมจ', icon: 'fa-fire', color: 'text-orange-400' }, { type: 'buff', value: 5, text: 'คลั่งสุดขีด (+5 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }, { type: 'attack', value: 32, text: 'ภูเขาไฟปะทุ 32 ดาเมจ!', icon: 'fa-dragon', color: 'text-red-500' }] }
+            },
+            {
+                id: 'dragon_lair',
+                floor: 7,
+                name: 'ด่าน 7: รังมังกรบรรพกาล',
+                difficulty: 'Lv.5+ (ยากมาก)',
+                diffColor: 'text-rose-400',
+                goldReward: 260,
+                expReward: 205,
+                icon: 'fa-dragon',
+                bgGradient: 'from-rose-950/70 to-slate-950',
+                desc: 'อาณาเขตของมังกรโบราณที่มีพลังทำลายล้างสูง',
+                normalEnemies: [
+                    { name: 'ลูกมังกรเพลิง', maxHp: 105, gold: 54, sprite: 'dragon', moves: [{ type: 'attack', value: 24, text: 'พ่นลูกไฟ 24 ดาเมจ', icon: 'fa-fire', color: 'text-orange-400' }, { type: 'buff', value: 5, text: 'เร่งเปลวไฟ (+5 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] },
+                    { name: 'องครักษ์มังกรคลั่ง', maxHp: 112, gold: 56, sprite: 'darkKnight', moves: [{ type: 'attack', value: 25, text: 'ฟาดหอกเพลิง 25 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 22, text: 'โล่เกล็ดมังกร 22', icon: 'fa-shield', color: 'text-sky-400' }] }
+                ],
+                eliteEnemy: { name: 'ไฮดราสามเศียร (ELITE)', maxHp: 150, gold: 120, sprite: 'treant', moves: [{ type: 'attack', value: 27, text: 'กัดสามหัว 27 ดาเมจ', icon: 'fa-skull', color: 'text-rose-400' }, { type: 'heal', value: 22, text: 'งอกหัวใหม่ +22 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'ราชันย์มังกรเงา (BOSS)', maxHp: 198, gold: 260, sprite: 'dragon', moves: [{ type: 'attack', value: 26, text: 'กรงเล็บมังกร 26 ดาเมจ', icon: 'fa-claw-marks', color: 'text-rose-400' }, { type: 'defend', value: 25, text: 'เกล็ดมังกร 25', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 36, text: 'พ่นไฟบรรลัยกัลป์ 36 ดาเมจ!', icon: 'fa-dragon', color: 'text-red-500' }] }
+            },
+            {
+                id: 'abyssal_rift',
+                floor: 8,
+                name: 'ด่าน 8: รอยแยกห้วงอวกาศมืด',
+                difficulty: 'Lv.6+ (โหดหิน)',
+                diffColor: 'text-purple-400',
+                goldReward: 300,
+                expReward: 240,
+                icon: 'fa-meteor',
+                bgGradient: 'from-purple-950/75 to-slate-950',
+                desc: 'มิติที่บิดเบี้ยว เต็มไปด้วยสิ่งมีชีวิตจากความว่างเปล่า',
+                normalEnemies: [
+                    { name: 'ผู้กลืนกินมิติ', maxHp: 122, gold: 62, sprite: 'voidTitan', moves: [{ type: 'attack', value: 28, text: 'ฉีกมิติ 28 ดาเมจ', icon: 'fa-atom', color: 'text-purple-400' }, { type: 'defend', value: 24, text: 'สนามพลังว่างเปล่า 24', icon: 'fa-shield', color: 'text-sky-400' }] },
+                    { name: 'เงาผู้พิทักษ์รอยแยก', maxHp: 118, gold: 60, sprite: 'lich', moves: [{ type: 'attack', value: 29, text: 'ศรความว่างเปล่า 29 ดาเมจ', icon: 'fa-wand-sparkles', color: 'text-rose-400' }, { type: 'buff', value: 5, text: 'ดูดพลังมิติ (+5 โจมตี)', icon: 'fa-bolt', color: 'text-amber-400' }] }
+                ],
+                eliteEnemy: { name: 'อสูรแห่งรอยแยก (ELITE)', maxHp: 170, gold: 135, sprite: 'voidTitan', moves: [{ type: 'attack', value: 31, text: 'คลื่นมิติมรณะ 31 ดาเมจ', icon: 'fa-skull-crossbones', color: 'text-rose-400' }, { type: 'heal', value: 25, text: 'ฟื้นฟูมิติ +25 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'ผู้พิทักษ์รอยแยกนิรันดร์ (BOSS)', maxHp: 225, gold: 300, sprite: 'voidTitan', moves: [{ type: 'attack', value: 30, text: 'ดาบมิติ 30 ดาเมจ', icon: 'fa-atom', color: 'text-purple-400' }, { type: 'defend', value: 28, text: 'บาเรียมิติ 28', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 40, text: 'ล่มสลายมิติ 40 ดาเมจ!', icon: 'fa-meteor', color: 'text-red-500' }] }
+            },
+            {
+                id: 'obsidian_throne',
+                floor: 9,
+                name: 'ด่าน 9: บัลลังก์นิลกาฬ',
+                difficulty: 'Lv.7+ (นรก)',
+                diffColor: 'text-fuchsia-400',
+                goldReward: 350,
+                expReward: 280,
+                icon: 'fa-chess-king',
+                bgGradient: 'from-fuchsia-950/75 to-slate-950',
+                desc: 'วังต้องสาปของจอมมารผู้ครอบครองพลังแห่งความมืด',
+                normalEnemies: [
+                    { name: 'องครักษ์บัลลังก์มืด', maxHp: 138, gold: 70, sprite: 'demonLord', moves: [{ type: 'attack', value: 32, text: 'ฟันนิลกาฬ 32 ดาเมจ', icon: 'fa-sword', color: 'text-rose-400' }, { type: 'defend', value: 28, text: 'เกราะนิลกาฬ 28', icon: 'fa-shield-halved', color: 'text-sky-400' }] },
+                    { name: 'ปีศาจแห่งความสิ้นหวัง', maxHp: 134, gold: 68, sprite: 'lich', moves: [{ type: 'attack', value: 33, text: 'วิญญาณอาฆาต 33 ดาเมจ', icon: 'fa-ghost', color: 'text-purple-400' }, { type: 'buff', value: 6, text: 'ความอาฆาต (+6 โจมตี)', icon: 'fa-fire', color: 'text-amber-400' }] }
+                ],
+                eliteEnemy: { name: 'จอมขุนพลปีศาจ (ELITE)', maxHp: 192, gold: 155, sprite: 'demonLord', moves: [{ type: 'attack', value: 36, text: 'ขวานปีศาจ 36 ดาเมจ', icon: 'fa-gavel', color: 'text-rose-400' }, { type: 'heal', value: 28, text: 'ดูดเลือดปีศาจ +28 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'จอมมารแห่งบัลลังก์นิลกาฬ (BOSS)', maxHp: 255, gold: 350, sprite: 'demonLord', moves: [{ type: 'attack', value: 35, text: 'เพลิงมาร 35 ดาเมจ', icon: 'fa-fire', color: 'text-rose-400' }, { type: 'defend', value: 32, text: 'เกราะจอมมาร 32', icon: 'fa-shield', color: 'text-sky-400' }, { type: 'attack', value: 45, text: 'มหาหายนะนิลกาฬ 45 ดาเมจ!', icon: 'fa-crown', color: 'text-red-500' }] }
+            },
+            {
+                id: 'spire_apex',
+                floor: 10,
+                name: 'ด่าน 10: ยอดหอคอยเงามรณะ',
+                difficulty: 'Lv.8+ (จุดสูงสุด)',
+                diffColor: 'text-yellow-300',
+                goldReward: 450,
+                expReward: 360,
+                icon: 'fa-crown',
+                bgGradient: 'from-amber-950/80 via-rose-950/70 to-slate-950',
+                desc: 'จุดสูงสุดของ Shadow Spire เผชิญหน้าเทพเจ้าแห่งเงาผู้สร้างหอคอย!',
+                normalEnemies: [
+                    { name: 'เทวทูตแห่งเงามืด', maxHp: 155, gold: 80, sprite: 'voidTitan', moves: [{ type: 'attack', value: 36, text: 'คมดาบเงา 36 ดาเมจ', icon: 'fa-khanda', color: 'text-rose-400' }, { type: 'defend', value: 32, text: 'ปีกเงาคุ้มกัน 32', icon: 'fa-shield', color: 'text-sky-400' }] },
+                    { name: 'ผู้พิทักษ์ยอดหอคอย', maxHp: 160, gold: 82, sprite: 'demonLord', moves: [{ type: 'attack', value: 38, text: 'พิพากษายอดหอคอย 38 ดาเมจ', icon: 'fa-bolt-lightning', color: 'text-amber-400' }, { type: 'buff', value: 7, text: 'พลังแห่งยอดหอคอย (+7 โจมตี)', icon: 'fa-fire', color: 'text-rose-400' }] }
+                ],
+                eliteEnemy: { name: 'อวตารแห่งเงามรณะ (ELITE)', maxHp: 220, gold: 180, sprite: 'voidTitan', moves: [{ type: 'attack', value: 40, text: 'กวาดล้าง 40 ดาเมจ', icon: 'fa-skull-crossbones', color: 'text-rose-400' }, { type: 'heal', value: 35, text: 'ฟื้นฟูนิรันดร์ +35 HP', icon: 'fa-heart', color: 'text-emerald-400' }] },
+                bossEnemy: { name: 'เทพเจ้าแห่งเงามรณะ (FINAL BOSS)', maxHp: 310, gold: 450, sprite: 'voidTitan', moves: [{ type: 'attack', value: 40, text: 'หอกเงามรณะ 40 ดาเมจ', icon: 'fa-khanda', color: 'text-rose-400' }, { type: 'defend', value: 38, text: 'โล่แห่งเงา 38', icon: 'fa-shield-halved', color: 'text-sky-400' }, { type: 'buff', value: 8, text: 'ปลดผนึกพลัง (+8 โจมตี)', icon: 'fa-crown', color: 'text-amber-300' }, { type: 'attack', value: 52, text: 'วันสิ้นโลกแห่งเงา 52 ดาเมจ!', icon: 'fa-skull', color: 'text-red-500' }] }
             }
         ];
 
@@ -1137,7 +1628,7 @@
          * 7. ระบบบันทึกข้อมูลผู้เล่น (SAVE DATA & LOCALSTORAGE)
          * ============================================================================
          */
-        const SAVE_KEY = 'shadow_spire_rpg_save_v3';
+        const SAVE_KEY = 'shadow_spire_rpg_save_v4';
 
         let userData = {
             heroCreated: false,
@@ -1152,13 +1643,29 @@
             },
             selectedClass: 'knight',
             gold: 100,
+            difficultyMode: 'normal',
+            classProgress: {
+                knight: { exp: 0, level: 1, skillPoints: 0 },
+                mage: { exp: 0, level: 1, skillPoints: 0 },
+                ranger: { exp: 0, level: 1, skillPoints: 0 }
+            },
+            skillRanks: {
+                knight: {},
+                mage: {},
+                ranger: {}
+            },
             collection: {},
             decks: {
                 knight: [...CLASSES.knight.starterDeck],
                 mage: [...CLASSES.mage.starterDeck],
                 ranger: [...CLASSES.ranger.starterDeck]
             },
-            clearedDungeons: []
+            clearedDungeons: [],
+            clearedByDifficulty: {
+                normal: [],
+                nightmare: [],
+                abyss: []
+            }
         };
 
         function loadSaveData() {
@@ -1168,6 +1675,18 @@
                     const parsed = JSON.parse(raw);
                     userData = { ...userData, ...parsed };
                     if (!userData.appearance.accessory) userData.appearance.accessory = 'none';
+                    if (!userData.difficultyMode) userData.difficultyMode = 'normal';
+                    if (!userData.clearedByDifficulty) {
+                        userData.clearedByDifficulty = {
+                            normal: [...(userData.clearedDungeons || [])],
+                            nightmare: [],
+                            abyss: []
+                        };
+                    }
+                    ['knight', 'mage', 'ranger'].forEach(c => {
+                        if (!userData.classProgress[c]) userData.classProgress[c] = { exp: 0, level: 1, skillPoints: 0 };
+                        if (!userData.skillRanks[c]) userData.skillRanks[c] = {};
+                    });
                 } else {
                     initializeDefaultCollection();
                 }
@@ -1209,8 +1728,9 @@
             const sub = document.getElementById('continue-hero-sub');
             if (!btn || !sub) return;
             if (userData.heroCreated && CLASSES[userData.selectedClass]) {
+                const info = getClassLevelInfo(userData.selectedClass);
                 btn.classList.remove('hidden');
-                sub.textContent = `${userData.heroName} • ${CLASSES[userData.selectedClass].name} (${userData.gold} Gold)`;
+                sub.textContent = `${userData.heroName} • ${info.titleName} Lv.${info.level} (${userData.gold} Gold)`;
             } else {
                 btn.classList.add('hidden');
             }
@@ -1245,7 +1765,7 @@
         function askResetAllSave() {
             openConfirmModal(
                 'รีเซ็ตข้อมูลเซฟทั้งหมด?',
-                'ข้อมูลตัวละคร การ์ดที่สะสม และเหรียญทองทั้งหมดจะถูกลบและกลับสู่ค่าเริ่มต้น',
+                'ข้อมูลตัวละคร เลเวล EXP สกิลทรี การ์ดที่สะสม และเหรียญทองทั้งหมดจะถูกลบและกลับสู่ค่าเริ่มต้น',
                 () => {
                     localStorage.removeItem(SAVE_KEY);
                     userData = {
@@ -1254,13 +1774,21 @@
                         appearance: { gender: 'male', skinColor: '#fde2d2', hairColor: '#1e293b', eyeColor: '#38bdf8', hairStyle: 'short', accessory: 'none' },
                         selectedClass: 'knight',
                         gold: 100,
+                        difficultyMode: 'normal',
+                        classProgress: {
+                            knight: { exp: 0, level: 1, skillPoints: 0 },
+                            mage: { exp: 0, level: 1, skillPoints: 0 },
+                            ranger: { exp: 0, level: 1, skillPoints: 0 }
+                        },
+                        skillRanks: { knight: {}, mage: {}, ranger: {} },
                         collection: {},
                         decks: {
                             knight: [...CLASSES.knight.starterDeck],
                             mage: [...CLASSES.mage.starterDeck],
                             ranger: [...CLASSES.ranger.starterDeck]
                         },
-                        clearedDungeons: []
+                        clearedDungeons: [],
+                        clearedByDifficulty: { normal: [], nightmare: [], abyss: [] }
                     };
                     initializeDefaultCollection();
                     saveGameData();
@@ -1268,6 +1796,144 @@
                     showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อยแล้ว!');
                 }
             );
+        }
+
+        /**
+         * ============================================================================
+         * 7.5 ระบบรหัสโกงเกม (CHEAT CODE SYSTEM - ต้องใส่รหัส 7777 เพื่อปลดล็อกก่อน)
+         * ============================================================================
+         */
+        let cheatConsoleUnlocked = false;
+
+        function openCheatModal() {
+            playSound('card');
+            document.getElementById('cheat-code-modal').classList.remove('hidden');
+            updateCheatModalState();
+        }
+
+        function updateCheatModalState() {
+            const lockView = document.getElementById('cheat-lock-view');
+            const unlockedView = document.getElementById('cheat-unlocked-view');
+            if (cheatConsoleUnlocked) {
+                lockView.classList.add('hidden');
+                unlockedView.classList.remove('hidden');
+                document.getElementById('cheat-code-input').value = '';
+                setTimeout(() => document.getElementById('cheat-code-input').focus(), 50);
+            } else {
+                lockView.classList.remove('hidden');
+                unlockedView.classList.add('hidden');
+                document.getElementById('cheat-passcode-input').value = '';
+                setTimeout(() => document.getElementById('cheat-passcode-input').focus(), 50);
+            }
+        }
+
+        function unlockCheatConsole() {
+            const pass = (document.getElementById('cheat-passcode-input').value || '').trim();
+            if (pass === '7777') {
+                cheatConsoleUnlocked = true;
+                playSound('gold');
+                showToast('รหัสถูกต้อง! ปลดล็อกคอนโซลโกงเกมแล้ว');
+                updateCheatModalState();
+            } else {
+                playSound('attack');
+                showToast('รหัสผ่านไม่ถูกต้อง! กรุณาลองใหม่อีกครั้ง');
+                document.getElementById('cheat-passcode-input').value = '';
+            }
+        }
+
+        function lockCheatConsole() {
+            cheatConsoleUnlocked = false;
+            playSound('card');
+            updateCheatModalState();
+            showToast('ล็อกคอนโซลรหัสโกงแล้ว');
+        }
+
+        function closeCheatModal() {
+            document.getElementById('cheat-code-modal').classList.add('hidden');
+        }
+
+        function fillCheatCode(code) {
+            if (!cheatConsoleUnlocked) {
+                showToast('กรุณาใส่รหัส 7777 เพื่อปลดล็อกก่อนใช้งาน!');
+                return;
+            }
+            document.getElementById('cheat-code-input').value = code;
+            applyCheatCode();
+        }
+
+        function applyCheatCode() {
+            if (!cheatConsoleUnlocked) {
+                showToast('กรุณาใส่รหัส 7777 เพื่อปลดล็อกคอนโซลก่อน!');
+                updateCheatModalState();
+                return;
+            }
+
+            const rawCode = (document.getElementById('cheat-code-input').value || '').trim().toUpperCase();
+            if (!rawCode) return showToast('กรุณากรอกรหัสโกงก่อนกดใช้งาน');
+
+            if (rawCode === 'GOLD9999' || rawCode === 'HESOYAM') {
+                userData.gold += 9999;
+                playSound('gold');
+                saveGameData();
+                if (currentScreen === 'cardShop') renderCardShop();
+                showToast('สูตรโกงสำเร็จ! ได้รับ +9,999 Gold!');
+                closeCheatModal();
+            } else if (rawCode === 'LEVELUP' || rawCode === 'EXP500') {
+                userData.heroCreated = true;
+                grantClassExp(userData.selectedClass, 500);
+                if (currentScreen === 'skillTree') renderSkillTreeScreen();
+                showToast('สูตรโกงสำเร็จ! ได้รับ +500 EXP!');
+                closeCheatModal();
+            } else if (rawCode === 'MAXEVOLVE' || rawCode === 'TIER3') {
+                userData.heroCreated = true;
+                const info = getClassLevelInfo(userData.selectedClass);
+                if (info.level < 6) {
+                    grantClassExp(userData.selectedClass, 1200);
+                } else {
+                    userData.classProgress[userData.selectedClass].skillPoints += 5;
+                    saveGameData();
+                }
+                if (currentScreen === 'skillTree') renderSkillTreeScreen();
+                showToast('สูตรโกงสำเร็จ! วิวัฒนาการสู่อาชีพ Tier III และเพิ่มแต้ม SP!');
+                closeCheatModal();
+            } else if (rawCode === 'UNLOCKALL' || rawCode === 'FULLPOWER') {
+                userData.heroCreated = true;
+                Object.keys(CARDS).forEach(cId => {
+                    userData.collection[cId] = Math.max(userData.collection[cId] || 0, 3);
+                });
+                const allIds = DUNGEONS.map(d => d.id);
+                userData.clearedDungeons = [...allIds];
+                userData.clearedByDifficulty.normal = [...allIds];
+                userData.clearedByDifficulty.nightmare = [...allIds];
+                userData.clearedByDifficulty.abyss = [...allIds];
+                playSound('gold');
+                saveGameData();
+                if (currentScreen === 'dungeonMap') renderDungeonMap();
+                if (currentScreen === 'deckBuilder') renderDeckBuilder();
+                if (currentScreen === 'compendium') renderCompendium();
+                showToast('สูตรโกงสำเร็จ! ปลดล็อกครบทั้ง 10 ด่านทุกความยากและการ์ดทุกใบ!');
+                closeCheatModal();
+            } else if (rawCode === 'GODHEAL' || rawCode === 'IMMORTAL') {
+                if (dungeonRun.active) {
+                    dungeonRun.playerHp = dungeonRun.playerMaxHp;
+                    dungeonRun.bonusDamage += 20;
+                    if (currentScreen === 'combat') {
+                        combat.player.hp = combat.player.maxHp;
+                        combat.player.strength += 20;
+                        combat.player.energy = combat.player.maxEnergy + 3;
+                        updateCombatUI();
+                    } else if (currentScreen === 'dungeonRunMap') {
+                        renderBranchingMapUI();
+                    }
+                    playSound('heal');
+                    showToast('สูตรโกงสำเร็จ! ฟื้นฟู HP เต็มและเพิ่มพลังโจมตี +20!');
+                    closeCheatModal();
+                } else {
+                    showToast('รหัส GODHEAL ใช้ได้ขณะกำลังสำรวจดันเจี้ยนหรือต่อสู้เท่านั้น!');
+                }
+            } else {
+                showToast('รหัสโกงไม่ถูกต้อง! ลองคลิกเลือกรหัสจากรายการด้านล่าง');
+            }
         }
 
         /**
@@ -1284,7 +1950,7 @@
             }
 
             currentScreen = screenName;
-            const screens = ['titleScreen', 'charSelect', 'dungeonMap', 'dungeonRunMap', 'deckBuilder', 'cardShop', 'compendium', 'combat'];
+            const screens = ['titleScreen', 'charSelect', 'dungeonMap', 'dungeonRunMap', 'skillTree', 'deckBuilder', 'cardShop', 'compendium', 'combat'];
             screens.forEach(s => {
                 const el = document.getElementById(`screen-${s}`);
                 if (el) el.classList.add('hidden');
@@ -1295,7 +1961,6 @@
 
             const topHeader = document.getElementById('main-top-header');
             const navTabs = document.getElementById('main-nav-tabs');
-            const changeCharBtn = document.getElementById('change-char-btn');
 
             if (screenName === 'titleScreen') {
                 topHeader.classList.add('hidden');
@@ -1303,30 +1968,25 @@
                 topHeader.classList.remove('hidden');
             }
 
-            if (screenName === 'charSelect' || screenName === 'combat' || screenName === 'dungeonRunMap') {
+            if (screenName === 'combat' || screenName === 'dungeonRunMap' || !userData.heroCreated) {
                 navTabs.classList.add('hidden');
             } else {
                 navTabs.classList.remove('hidden');
             }
 
-            if (userData.heroCreated && screenName !== 'charSelect' && screenName !== 'combat' && screenName !== 'dungeonRunMap') {
-                changeCharBtn.classList.remove('hidden');
-            } else {
-                changeCharBtn.classList.add('hidden');
-            }
-
             document.querySelectorAll('.nav-tab').forEach(btn => {
-                btn.classList.remove('bg-purple-800/80', 'text-white', 'shadow');
+                btn.classList.remove('bg-purple-800/90', 'text-white', 'shadow');
                 btn.classList.add('text-slate-400', 'hover:text-white');
             });
             const activeTab = document.getElementById(`tab-${screenName}`);
             if (activeTab) {
-                activeTab.classList.add('bg-purple-800/80', 'text-white', 'shadow');
+                activeTab.classList.add('bg-purple-800/90', 'text-white', 'shadow');
                 activeTab.classList.remove('text-slate-400');
             }
 
             if (screenName === 'charSelect') renderCharacterCreator();
             if (screenName === 'dungeonMap') renderDungeonMap();
+            if (screenName === 'skillTree') renderSkillTreeScreen();
             if (screenName === 'deckBuilder') renderDeckBuilder();
             if (screenName === 'cardShop') renderCardShop();
             if (screenName === 'compendium') renderCompendium();
@@ -1335,14 +1995,217 @@
         function updateGlobalHeaderUI() {
             document.getElementById('player-gold-display').textContent = userData.gold;
             const avatarBox = document.getElementById('nav-avatar-box');
+            const expWrap = document.getElementById('nav-class-exp-wrap');
+            const spBadge = document.getElementById('nav-sp-badge');
+
             if (userData.heroCreated && CLASSES[userData.selectedClass]) {
-                const cls = CLASSES[userData.selectedClass];
-                document.getElementById('nav-class-name').textContent = `${userData.heroName} • ${cls.name}`;
+                const info = getClassLevelInfo(userData.selectedClass);
+                document.getElementById('nav-class-name').textContent = `${userData.heroName} • ${info.titleName}`;
                 avatarBox.innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
+
+                expWrap.classList.remove('hidden');
+                expWrap.classList.add('flex');
+                document.getElementById('nav-class-lv-badge').textContent = `Lv.${info.level} • ${info.tierRoman}`;
+                document.getElementById('nav-class-exp-bar').style.width = `${Math.min(100, (info.exp / info.neededExp) * 100)}%`;
+                document.getElementById('nav-class-exp-text').textContent = `${info.exp}/${info.neededExp}`;
+
+                if (info.skillPoints > 0) {
+                    spBadge.classList.remove('hidden');
+                    spBadge.textContent = `${info.skillPoints} SP`;
+                } else {
+                    spBadge.classList.add('hidden');
+                }
             } else {
                 document.getElementById('nav-class-name').textContent = 'สร้างตัวละครของคุณ';
                 avatarBox.innerHTML = '<i class="fa-solid fa-dungeon text-amber-300 text-lg"></i>';
+                expWrap.classList.add('hidden');
+                if (spBadge) spBadge.classList.add('hidden');
             }
+        }
+
+        /**
+         * ============================================================================
+         * 8.5 หน้าจอ SKILL TREE & วิวัฒนาการอาชีพ 3 ขั้น (SKILL TREE & EVOLUTION UI)
+         * ============================================================================
+         */
+        function renderSkillTreeScreen() {
+            const classId = userData.selectedClass;
+            const cls = CLASSES[classId];
+            const info = getClassLevelInfo(classId);
+            const bonuses = getClassSkillBonuses(classId);
+
+            document.getElementById('st-hero-avatar').innerHTML = generateHeroSVG(userData.appearance, classId);
+            document.getElementById('st-class-title').textContent = `${userData.heroName} (${info.titleName})`;
+            document.getElementById('st-tier-badge').textContent = `วิวัฒนาการขั้นที่ ${info.tier} (${info.tierRoman}) • Lv.${info.level}`;
+
+            if (info.tier === 1) {
+                document.getElementById('st-evolution-next-hint').textContent = `ขั้นถัดไป: วิวัฒนาการเป็น "${cls.evolutionNames[2]}" ที่ Lv.3 พร้อมปลดล็อกการ์ดใหม่ 2 ใบ`;
+            } else if (info.tier === 2) {
+                document.getElementById('st-evolution-next-hint').textContent = `ขั้นสูงสุดถัดไป: วิวัฒนาการเป็น "${cls.evolutionNames[3]}" ที่ Lv.6 พร้อมปลดล็อกการ์ดระดับตำนาน 2 ใบ`;
+            } else {
+                document.getElementById('st-evolution-next-hint').textContent = `บรรลุขั้นสูงสุด Tier III แล้ว! ยังคงเก็บ Lv. ต่อเพื่อรับแต้มสกิล (SP) เพิ่มได้ไม่จำกัด`;
+            }
+
+            document.getElementById('st-exp-bar').style.width = `${Math.min(100, (info.exp / info.neededExp) * 100)}%`;
+            document.getElementById('st-exp-detail').textContent = `EXP ของ ${cls.name}: ${info.exp} / ${info.neededExp} EXP (ยิ่งเล่นอาชีพนี้บ่อย ยิ่งเลเวลไว)`;
+            document.getElementById('st-sp-count').textContent = `${info.skillPoints} SP`;
+
+            document.getElementById('st-stat-summary').innerHTML = `
+                โบนัสสกิลรวม: <strong class="text-rose-300">+${bonuses.maxHp} HP</strong> •
+                <strong class="text-amber-300">+${bonuses.attackPower} โจมตี</strong> •
+                <strong class="text-sky-300">+${bonuses.startBlock} เกราะเริ่ม</strong> •
+                <strong class="text-purple-300">+${bonuses.bonusStartEnergy} มานาเทิร์น1</strong> •
+                <strong class="text-emerald-300">+${bonuses.bonusDraw} จั่วเทิร์น1</strong>
+            `;
+
+            // แสดง 3 ขั้นวิวัฒนาการ
+            const evoGrid = document.getElementById('evolution-tiers-grid');
+            evoGrid.innerHTML = '';
+            EVOLUTION_TIERS.forEach(tObj => {
+                const isUnlocked = info.level >= tObj.reqLv;
+                const isCurrentTier = info.tier === tObj.tier;
+                const tierTitle = cls.evolutionNames[tObj.tier];
+                const cardIds = cls.tierCards[tObj.tier] || [];
+                const cardNamesHtml = cardIds.map(id => CARDS[id] ? `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-amber-200">${CARDS[id].name}</span>` : '').join('');
+
+                const box = document.createElement('div');
+                box.className = `rounded-2xl p-3.5 border-2 transition ${isCurrentTier ? 'bg-amber-950/35 border-amber-400 shadow-lg' : (isUnlocked ? 'bg-emerald-950/25 border-emerald-500/40' : 'bg-slate-950/70 border-slate-800 opacity-70')}`;
+                box.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-extrabold ${isUnlocked ? 'text-amber-300' : 'text-slate-400'}">${tObj.roman} (ต้องการ Lv.${tObj.reqLv})</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">
+                            ${isUnlocked ? 'ปลดล็อกแล้ว' : 'ยังไม่ถึงเกณฑ์'}
+                        </span>
+                    </div>
+                    <div class="text-sm font-bold text-white mb-2">${tierTitle}</div>
+                    <div class="text-[11px] text-slate-400 mb-1.5">การ์ดประจำขั้น (${cardIds.length} ใบ):</div>
+                    <div class="flex flex-wrap gap-1">${cardNamesHtml}</div>
+                `;
+                evoGrid.appendChild(box);
+            });
+
+            // แสดงโหนด Skill Tree
+            const board = document.getElementById('skill-tree-board');
+            Array.from(board.children).forEach(child => {
+                if (child.id !== 'skill-tree-svg') child.remove();
+            });
+
+            const ranks = userData.skillRanks[classId] || {};
+            SKILL_TREE_NODES.forEach(node => {
+                const currRank = ranks[node.id] || 0;
+                const reqMet = !node.reqId || ((ranks[node.reqId] || 0) >= 1);
+                const canUpgrade = info.skillPoints > 0 && currRank < node.maxRank && reqMet;
+
+                const el = document.createElement('div');
+                el.id = `st-node-${node.id}`;
+                el.className = `skill-node-card relative z-10 rounded-2xl p-4 border-2 flex flex-col justify-between ${currRank > 0 ? 'unlocked bg-slate-950/90' : (reqMet ? 'available bg-slate-950/80 border-slate-700' : 'bg-slate-950/50 border-slate-800 opacity-60')}`;
+
+                const reqText = node.reqId
+                    ? `ต้องการสกิลขั้นต้น: <strong class="text-amber-200">${SKILL_TREE_NODES.find(n => n.id === node.reqId)?.name}</strong>`
+                    : 'สกิลพื้นฐาน (เปิดใช้งานได้ทันที)';
+
+                el.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="w-10 h-10 rounded-xl bg-${node.color}-500/20 border border-${node.color}-400/50 flex items-center justify-center text-lg text-${node.color}-300">
+                                <i class="fa-solid ${node.icon}"></i>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-300">
+                                ขั้น ${currRank} / ${node.maxRank}
+                            </span>
+                        </div>
+                        <h4 class="text-sm font-bold text-white">${node.name}</h4>
+                        <p class="text-xs text-slate-300 mt-1">${node.desc.replace('{val}', `<strong class="text-amber-300">${node.perRank}</strong>`)}</p>
+                        <p class="text-[10px] text-slate-400 mt-2">${reqText}</p>
+                    </div>
+                    <button onclick="upgradeSkillNode('${node.id}')" ${canUpgrade ? '' : 'disabled'} class="mt-3 w-full py-2 rounded-xl text-xs font-bold transition ${canUpgrade ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white shadow cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                        ${currRank >= node.maxRank ? 'อัพเกรดเต็มแล้ว (MAX)' : (!reqMet ? 'ล็อกสกิลก่อนหน้า' : (info.skillPoints > 0 ? 'อัพเกรดสกิล (1 SP)' : 'แต้ม SP ไม่พอ'))}
+                    </button>
+                `;
+                board.appendChild(el);
+            });
+
+            setTimeout(drawSkillTreeLinesSVG, 40);
+        }
+
+        function drawSkillTreeLinesSVG() {
+            const svg = document.getElementById('skill-tree-svg');
+            const board = document.getElementById('skill-tree-board');
+            if (!svg || !board) return;
+            const bRect = board.getBoundingClientRect();
+            svg.innerHTML = '';
+
+            const ranks = userData.skillRanks[userData.selectedClass] || {};
+            SKILL_TREE_NODES.forEach(node => {
+                if (!node.reqId) return;
+                const parentEl = document.getElementById(`st-node-${node.reqId}`);
+                const childEl = document.getElementById(`st-node-${node.id}`);
+                if (!parentEl || !childEl) return;
+
+                const pRect = parentEl.getBoundingClientRect();
+                const cRect = childEl.getBoundingClientRect();
+                const x1 = pRect.left - bRect.left + pRect.width / 2;
+                const y1 = pRect.top - bRect.top + pRect.height / 2;
+                const x2 = cRect.left - bRect.left + cRect.width / 2;
+                const y2 = cRect.top - bRect.top + cRect.height / 2;
+
+                const active = (ranks[node.reqId] || 0) >= 1;
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', active ? '#34d399' : '#334155');
+                line.setAttribute('stroke-width', active ? '3' : '2');
+                line.setAttribute('stroke-dasharray', active ? '' : '5,5');
+                svg.appendChild(line);
+            });
+        }
+
+        function upgradeSkillNode(nodeId) {
+            const classId = userData.selectedClass;
+            const prog = userData.classProgress[classId];
+            if (!prog || prog.skillPoints <= 0) return;
+
+            const node = SKILL_TREE_NODES.find(n => n.id === nodeId);
+            if (!node) return;
+
+            const ranks = userData.skillRanks[classId];
+            const curr = ranks[nodeId] || 0;
+            if (curr >= node.maxRank) return;
+            if (node.reqId && (ranks[node.reqId] || 0) < 1) return;
+
+            prog.skillPoints -= 1;
+            ranks[nodeId] = curr + 1;
+            playSound('shield');
+            saveGameData();
+            renderSkillTreeScreen();
+            showToast(`อัพเกรด "${node.name}" เป็นขั้นที่ ${curr + 1} สำเร็จ!`);
+        }
+
+        function askRespecSkillTree() {
+            const classId = userData.selectedClass;
+            const ranks = userData.skillRanks[classId] || {};
+            let refunded = 0;
+            Object.values(ranks).forEach(r => refunded += (r || 0));
+
+            if (refunded === 0) {
+                showToast('ยังไม่มีแต้มสกิลที่อัพไว้ในอาชีพนี้');
+                return;
+            }
+
+            openConfirmModal(
+                'รีเซ็ตสกิลทรีอาชีพนี้?',
+                `จะคืนแต้มสกิลทั้งหมด ${refunded} SP กลับมาให้จัดสรรใหม่ได้ฟรี`,
+                () => {
+                    userData.classProgress[classId].skillPoints += refunded;
+                    userData.skillRanks[classId] = {};
+                    playSound('card');
+                    saveGameData();
+                    renderSkillTreeScreen();
+                    showToast(`คืนแต้มสกิล ${refunded} SP เรียบร้อยแล้ว!`);
+                }
+            );
         }
 
         /**
@@ -1389,6 +2252,7 @@
             classContainer.innerHTML = '';
             Object.values(CLASSES).forEach(cls => {
                 const isSelected = userData.selectedClass === cls.id;
+                const info = getClassLevelInfo(cls.id);
                 const cardEl = document.createElement('div');
                 cardEl.className = `cursor-pointer bg-slate-950/80 border-2 ${isSelected ? 'border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.25)] -translate-y-1' : 'border-slate-800 hover:border-purple-500/50'} rounded-2xl p-4 flex flex-col justify-between transition-all duration-200`;
                 cardEl.onclick = () => selectClassInCreator(cls.id);
@@ -1402,15 +2266,16 @@
 
                 cardEl.innerHTML = `
                     <div>
-                        <div class="flex items-center justify-between mb-2.5">
+                        <div class="flex items-center justify-between mb-2">
                             <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${cls.badgeColor} border border-white/20 flex items-center justify-center text-xl text-white shadow">
                                 <i class="fa-solid ${cls.icon}"></i>
                             </div>
-                            <span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300 text-[11px] font-bold">
-                                <i class="fa-solid fa-heart mr-1"></i>${cls.maxHp}
+                            <span class="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 text-[11px] font-bold">
+                                Lv.${info.level} • ${info.tierRoman}
                             </span>
                         </div>
-                        <h4 class="text-sm sm:text-base font-bold text-white mb-1">${cls.name}</h4>
+                        <h4 class="text-sm sm:text-base font-bold text-white mb-0.5">${info.titleName}</h4>
+                        <div class="text-[11px] text-rose-300 font-semibold mb-1.5"><i class="fa-solid fa-heart mr-1"></i>HP พื้นฐาน ${cls.maxHp} • ${info.skillPoints} SP</div>
                         <p class="text-[11px] text-slate-400 leading-relaxed mb-3">${cls.roleDesc}</p>
                     </div>
                     <ul class="space-y-1 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800/80">
@@ -1484,58 +2349,103 @@
 
         /**
          * ============================================================================
-         * 10. หน้าจอที่ 2: เลือกดันเจี้ยน & แผนที่แยกสาย (BRANCHING DUNGEON MAP)
+         * 10. หน้าจอที่ 2: เลือกดันเจี้ยน 10 ด่าน & แผนที่แยกสาย (BRANCHING DUNGEON MAP)
          * ============================================================================
          */
+        const DIFFICULTY_MULTIPLIERS = {
+            normal: { statMult: 1.0, rewardMult: 1.0, label: 'ปกติ' },
+            nightmare: { statMult: 1.35, rewardMult: 1.4, label: 'ฝันร้าย' },
+            abyss: { statMult: 1.75, rewardMult: 1.9, label: 'นรกขุมลึก' }
+        };
+
+        function setDifficultyMode(mode) {
+            playSound('card');
+            userData.difficultyMode = mode;
+            saveGameData();
+            renderDungeonMap();
+            showToast(`เปลี่ยนระดับความยากเป็น "${DIFFICULTY_MULTIPLIERS[mode].label}"`);
+        }
+
         function renderDungeonMap() {
             const container = document.getElementById('dungeon-stages-container');
             container.innerHTML = '';
 
+            ['normal', 'nightmare', 'abyss'].forEach(m => {
+                const btn = document.getElementById(`diff-btn-${m}`);
+                if (!btn) return;
+                if (userData.difficultyMode === m) {
+                    btn.className = 'px-2.5 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 transition shadow';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg font-bold text-slate-300 hover:text-white transition';
+                }
+            });
+
+            const mode = userData.difficultyMode || 'normal';
+            const mult = DIFFICULTY_MULTIPLIERS[mode] || DIFFICULTY_MULTIPLIERS.normal;
+            const clearedInMode = userData.clearedByDifficulty?.[mode] || [];
             const currentDeck = userData.decks[userData.selectedClass] || [];
             document.getElementById('map-deck-count').textContent = `${currentDeck.length} ใบ`;
 
-            DUNGEONS.forEach(dungeon => {
-                const isCleared = userData.clearedDungeons.includes(dungeon.id);
+            DUNGEONS.forEach((dungeon, idx) => {
+                const isCleared = clearedInMode.includes(dungeon.id);
+                // ปลดล็อกด่านแรกเสมอ ส่วนด่านถัดไปต้องผ่านด่านก่อนหน้าในระดับความยากนี้ก่อน
+                const prevDungeon = idx > 0 ? DUNGEONS[idx - 1] : null;
+                const isUnlocked = idx === 0 || (prevDungeon && clearedInMode.includes(prevDungeon.id));
+
+                const scaledGold = Math.round(dungeon.goldReward * mult.rewardMult);
+                const scaledExp = Math.round(dungeon.expReward * mult.rewardMult);
                 const cardEl = document.createElement('div');
-                cardEl.className = `bg-gradient-to-b ${dungeon.bgGradient} border border-slate-700/80 hover:border-amber-400/60 rounded-3xl p-5 flex flex-col justify-between shadow-xl transition-all duration-300 hover:-translate-y-1`;
+                cardEl.className = `bg-gradient-to-b ${dungeon.bgGradient} border ${isUnlocked ? 'border-slate-700/80 hover:border-amber-400/60 hover:-translate-y-1' : 'border-slate-800/80 opacity-65 grayscale'} rounded-3xl p-4 flex flex-col justify-between shadow-xl transition-all duration-300 relative`;
 
                 cardEl.innerHTML = `
                     <div>
-                        <div class="flex justify-between items-start mb-4">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-950/90 border border-slate-700 flex items-center justify-center text-2xl text-amber-300 shadow-inner">
-                                <i class="fa-solid ${dungeon.icon}"></i>
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-950/90 border border-slate-700 flex items-center justify-center text-xl ${isUnlocked ? 'text-amber-300' : 'text-slate-500'} shadow-inner">
+                                <i class="fa-solid ${isUnlocked ? dungeon.icon : 'fa-lock'}"></i>
                             </div>
                             <div class="text-right">
-                                ${isCleared ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold"><i class="fa-solid fa-star mr-1 text-amber-300"></i>พิชิตแล้ว</span>' : ''}
-                                <div class="text-xs font-semibold ${dungeon.diffColor} mt-1">${dungeon.difficulty}</div>
+                                ${isCleared ? '<span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/50 text-emerald-300 text-[10px] font-bold"><i class="fa-solid fa-check mr-1 text-emerald-400"></i>พิชิตแล้ว</span>' : (!isUnlocked ? '<span class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400 text-[10px] font-bold"><i class="fa-solid fa-lock mr-1"></i>ถูกล็อก</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-950 border border-amber-500/50 text-amber-300 text-[10px] font-bold">เปิดให้ท้าทาย</span>')}
+                                <div class="text-[11px] font-bold ${dungeon.diffColor} mt-1">${dungeon.difficulty}</div>
                             </div>
                         </div>
 
-                        <h3 class="text-lg font-bold text-white mb-1.5">${dungeon.name}</h3>
-                        <p class="text-xs text-slate-300/80 leading-relaxed mb-4">${dungeon.desc}</p>
+                        <h3 class="text-sm sm:text-base font-bold text-white mb-1">${dungeon.name}</h3>
+                        <p class="text-[11px] text-slate-300/80 leading-relaxed mb-3">${dungeon.desc}</p>
 
-                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 mb-5 text-xs space-y-1.5">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-2.5 mb-3 text-[11px] space-y-1">
                             <div class="flex justify-between">
-                                <span class="text-slate-400">รูปแบบแผนที่:</span>
-                                <span class="text-purple-300 font-semibold">5 ชั้นแยกสาย (เลือกเส้นทางเอง)</span>
+                                <span class="text-slate-400">บอส:</span>
+                                <span class="text-rose-300 font-semibold truncate max-w-[140px]">${dungeon.bossEnemy.name}</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">บอสประจำชั้น:</span>
-                                <span class="text-rose-400 font-semibold">${dungeon.bossEnemy.name}</span>
+                                <span class="text-slate-400">สเกลศัตรู:</span>
+                                <span class="text-amber-300 font-semibold">x${mult.statMult.toFixed(2)}</span>
                             </div>
                         </div>
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between bg-amber-950/40 border border-amber-500/30 rounded-xl px-3.5 py-2 mb-3 text-xs">
-                            <span class="text-amber-200/80">รางวัลพิชิตบอส:</span>
-                            <span class="font-bold text-amber-300 text-sm"><i class="fa-solid fa-coins mr-1"></i>+${dungeon.goldReward} Gold</span>
+                        <div class="bg-amber-950/40 border border-amber-500/30 rounded-xl px-3 py-1.5 mb-2.5 text-[11px] flex flex-col gap-0.5">
+                            <div class="flex justify-between text-amber-300 font-bold">
+                                <span>รางวัลโบนัส:</span>
+                                <span>+${scaledGold} Gold</span>
+                            </div>
+                            <div class="flex justify-between text-cyan-300 font-semibold">
+                                <span>ค่าประสบการณ์:</span>
+                                <span>+${scaledExp} EXP</span>
+                            </div>
                         </div>
 
-                        <button onclick="startDungeonRun('${dungeon.id}')" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-700 to-red-600 hover:from-rose-600 hover:to-red-500 text-white font-bold text-sm shadow-lg border border-rose-400/40 transition active:scale-95 flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-compass"></i>
-                            <span>เริ่มสำรวจดันเจี้ยน</span>
-                        </button>
+                        ${isUnlocked
+                            ? `<button onclick="startDungeonRun('${dungeon.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-red-600 hover:from-rose-600 hover:to-red-500 text-white font-bold text-xs shadow-lg border border-rose-400/40 transition active:scale-95 flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-compass"></i>
+                                <span>เริ่มสำรวจด่านนี้</span>
+                               </button>`
+                            : `<button disabled class="w-full py-2.5 rounded-xl bg-slate-900 text-slate-500 font-bold text-xs border border-slate-800 cursor-not-allowed flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>ต้องผ่านด่าน ${idx} (${mult.label}) ก่อน</span>
+                               </button>`
+                        }
                     </div>
                 `;
                 container.appendChild(cardEl);
@@ -1591,6 +2501,14 @@
         }
 
         function startDungeonRun(dungeonId) {
+            const mode = userData.difficultyMode || 'normal';
+            const clearedInMode = userData.clearedByDifficulty?.[mode] || [];
+            const dIdx = DUNGEONS.findIndex(d => d.id === dungeonId);
+            if (dIdx > 0 && !clearedInMode.includes(DUNGEONS[dIdx - 1].id)) {
+                showToast(`ต้องพิชิตด่าน ${dIdx} ในระดับความยากนี้ก่อน!`);
+                return;
+            }
+
             const deck = userData.decks[userData.selectedClass];
             if (!deck || deck.length < 8) {
                 showToast('เด็คของคุณมีการ์ดน้อยกว่า 8 ใบ กรุณาจัดเด็คก่อน!');
@@ -1600,14 +2518,16 @@
 
             const dungeon = DUNGEONS.find(d => d.id === dungeonId);
             const cls = CLASSES[userData.selectedClass];
+            const bonuses = getClassSkillBonuses(userData.selectedClass);
+            const totalMaxHp = cls.maxHp + bonuses.maxHp;
 
             dungeonRun = {
                 active: true,
                 dungeon: dungeon,
-                playerHp: cls.maxHp,
-                playerMaxHp: cls.maxHp,
+                playerHp: totalMaxHp,
+                playerMaxHp: totalMaxHp,
                 goldEarned: 0,
-                bonusDamage: 0,
+                bonusDamage: bonuses.attackPower,
                 layers: generateBranchingMap(),
                 currentLayer: -1,
                 currentNodeId: null,
@@ -2164,6 +3084,8 @@
         function startNodeCombat(node) {
             const d = dungeonRun.dungeon;
             const cls = CLASSES[userData.selectedClass];
+            const bonuses = getClassSkillBonuses(userData.selectedClass);
+            const mult = DIFFICULTY_MULTIPLIERS[userData.difficultyMode] || DIFFICULTY_MULTIPLIERS.normal;
             let enemyTemplate;
 
             if (node.type === 'boss') {
@@ -2177,6 +3099,13 @@
                 document.getElementById('combat-node-label').textContent = `ชั้นที่ ${node.layer + 1} • การต่อสู้`;
             }
 
+            const scaledEnemyHp = Math.round(enemyTemplate.maxHp * mult.statMult);
+            const scaledEnemyGold = Math.round(enemyTemplate.gold * mult.rewardMult);
+            const scaledMoves = enemyTemplate.moves.map(m => ({
+                ...m,
+                value: m.type === 'attack' ? Math.round(m.value * mult.statMult) : m.value
+            }));
+
             combat.nodeType = node.type;
             combat.turn = 1;
             combat.isPlayerTurn = true;
@@ -2184,28 +3113,28 @@
             combat.player = {
                 hp: dungeonRun.playerHp,
                 maxHp: dungeonRun.playerMaxHp,
-                block: 0,
-                energy: cls.maxEnergy,
-                maxEnergy: cls.maxEnergy,
+                block: bonuses.startBlock,
+                energy: cls.maxEnergy + bonuses.bonusStartEnergy,
+                maxEnergy: cls.maxEnergy + bonuses.bonusStartEnergy,
                 strength: dungeonRun.bonusDamage,
                 evasion: 0
             };
 
             combat.enemy = {
                 name: enemyTemplate.name,
-                hp: enemyTemplate.maxHp,
-                maxHp: enemyTemplate.maxHp,
-                gold: enemyTemplate.gold,
+                hp: scaledEnemyHp,
+                maxHp: scaledEnemyHp,
+                gold: scaledEnemyGold,
                 block: 0,
                 strength: 0,
-                poison: 0,
+                poison: bonuses.poisonOnStart,
                 sprite: enemyTemplate.sprite,
-                moves: enemyTemplate.moves,
+                moves: scaledMoves,
                 moveIndex: 0
             };
 
             document.getElementById('combat-dungeon-name').textContent = d.name;
-            document.getElementById('combat-player-name').textContent = `${userData.heroName} (${cls.name})`;
+            document.getElementById('combat-player-name').textContent = `${userData.heroName} (${getClassLevelInfo(userData.selectedClass).titleName})`;
             document.getElementById('combat-player-avatar').innerHTML = generateHeroSVG(userData.appearance, userData.selectedClass);
             document.getElementById('enemy-svg-box').innerHTML = getMonsterSVG(enemyTemplate.sprite);
 
@@ -2215,7 +3144,7 @@
 
             playSound('attack');
             switchScreen('combat');
-            drawCards(5);
+            drawCards(5 + bonuses.bonusDraw);
             updateCombatUI();
             setBattleLog(`เผชิญหน้ากับ ${combat.enemy.name}!`);
         }
@@ -2299,6 +3228,10 @@
                 playSound('heal'); combat.player.energy += card.value;
                 spawnFloatingText('player-stats-box', `+${card.value} มานา`, 'text-amber-300');
                 setBattleLog(`ใช้ "${card.name}" ฟื้นฟูมานา +${card.value} หน่วย!`);
+            } else if (card.type === 'energyAndDraw') {
+                playSound('heal'); combat.player.energy += card.value; drawCards(card.drawVal);
+                spawnFloatingText('player-stats-box', `+${card.value} มานา / +${card.drawVal} การ์ด`, 'text-purple-300');
+                setBattleLog(`ใช้ "${card.name}" รับมานา +${card.value} และจั่วการ์ดเพิ่ม ${card.drawVal} ใบ!`);
             } else if (card.type === 'heal') {
                 playSound('heal'); const healed = Math.min(combat.player.maxHp - combat.player.hp, card.value);
                 combat.player.hp += healed;
@@ -2540,7 +3473,11 @@
 
         function handleNodeVictory() {
             playSound('gold');
+            const mult = DIFFICULTY_MULTIPLIERS[userData.difficultyMode] || DIFFICULTY_MULTIPLIERS.normal;
             const reward = combat.enemy.gold;
+            const baseExpMap = { combat: 25, elite: 45, boss: dungeonRun.dungeon.expReward };
+            const expEarned = Math.round((baseExpMap[combat.nodeType] || 25) * mult.rewardMult);
+
             userData.gold += reward;
             dungeonRun.goldEarned += reward;
             lastBattleWasBoss = (combat.nodeType === 'boss');
@@ -2555,8 +3492,14 @@
                 if (!userData.clearedDungeons.includes(dungeonRun.dungeon.id)) {
                     userData.clearedDungeons.push(dungeonRun.dungeon.id);
                 }
+                const mode = userData.difficultyMode || 'normal';
+                if (!userData.clearedByDifficulty[mode]) userData.clearedByDifficulty[mode] = [];
+                if (!userData.clearedByDifficulty[mode].includes(dungeonRun.dungeon.id)) {
+                    userData.clearedByDifficulty[mode].push(dungeonRun.dungeon.id);
+                }
             }
             saveGameData();
+            grantClassExp(userData.selectedClass, expEarned);
 
             const modal = document.getElementById('battle-result-modal');
             document.getElementById('result-icon').className = 'w-20 h-20 mx-auto rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-4xl text-amber-400 mb-4';
@@ -2568,6 +3511,7 @@
                 : `ปราบ ${combat.enemy.name} สำเร็จ! เตรียมเลือกเส้นทางถัดไปบนแผนที่`;
             document.getElementById('result-reward-box').classList.remove('hidden');
             document.getElementById('result-gold-amount').textContent = reward;
+            document.getElementById('result-exp-amount').textContent = expEarned;
 
             const bonusEl = document.getElementById('result-bonus-card-text');
             if (bonusCardText) {
